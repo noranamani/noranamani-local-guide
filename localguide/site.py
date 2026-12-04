@@ -899,6 +899,7 @@ def create_files(root, now):
         hero_actions.append('<a class="action-link action-link--secondary" href="places.html">近場の施設を探す →</a>')
     if events:
         hero_actions.append('<a class="action-link action-link--secondary" href="events.html">イベントを探す →</a>')
+    hero_actions.append('<a class="action-link action-link--secondary" href="travel-budget.html">旅行費用を無料計算 →</a>')
     hero = ('<section class="home-hero" aria-labelledby="home-headline">'
             '<div class="home-hero__copy">'
             '<p class="eyebrow">播磨のおでかけを、確かな情報から。</p>'
