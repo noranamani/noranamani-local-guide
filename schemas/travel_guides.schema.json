@@ -13,7 +13,7 @@
     "items": {
       "type": "array",
       "minItems": 0,
-      "maxItems": 12,
+      "maxItems": 64,
       "items": {
         "type": "object",
         "additionalProperties": false,
