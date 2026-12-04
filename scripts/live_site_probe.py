@@ -14,6 +14,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 from localguide.core import read_json
+from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
 
 BASE = "https://harima-yorimichi.pages.dev"
 LIMIT_BYTES = 2 * 1024 * 1024
@@ -148,6 +149,11 @@ def check(name, root, expected, loader=fetch):
         Path(name).suffix == ".xml" and actual == "text/xml")
     if actual != mime and not valid_alternate:
         return ["Content-Type不一致: " + name + " (" + actual + ")"]
+    if name == SEARCH_CONSOLE_FILE:
+        local = (Path(root) / "docs" / name).read_bytes()
+        if local != SEARCH_CONSOLE_CONTENT.encode("utf-8") or data != local:
+            return ["Search Console確認ファイルの本文不一致: " + name]
+        return []
     if mime == "text/html":
         html = data.decode("utf-8")
         local_html = (Path(root) / "docs" / name).read_text(encoding="utf-8")
@@ -186,7 +192,7 @@ def main():
                 errors.pop(name, None)
                 print("OK:", name, flush=True)
         if not pending:
-            pages = sum(n.endswith(".html") for n in names)
+            pages = sum(n.endswith(".html") and n != SEARCH_CONSOLE_FILE for n in names)
             print(f"全公開ファイルの検証成功: HTML {pages}件 / CSS・画像 {len(names)-pages}件"
                   f" / 合計 {len(names)}件", flush=True)
             return 0
