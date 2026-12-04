@@ -10,6 +10,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from .core import GuideError, parse_time, safe_url
+from .travel_budget import example_anchor
 
 MAX_SEO_REVIEW_AGE = timedelta(days=90)
 
@@ -256,6 +257,8 @@ def guide_body(guide):
              "".join('<a href="#day-' + str(i) + '">' + str(i) + '日目の行程を見る →</a>'
                      for i in range(1, len(guide["days"]) + 1))
              + '<a href="travel-budget.html">旅行費用を無料計算 →</a>'
+             + ('<a href="travel-budget.html#' + example_anchor(guide["id"]) +
+                '">記事の入場料例から計算 →</a>' if example_anchor(guide["id"]) else '')
              + ('<a href="#lodging-info">宿泊・予約情報（広告・PRあり） →</a>'
                 if affiliate_markup else '<a href="#lodging-info">宿泊情報を見る →</a>')
              + '</nav>')

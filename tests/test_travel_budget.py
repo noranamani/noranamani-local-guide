@@ -6,7 +6,7 @@ import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
-from localguide.travel_budget import BUDGET_JS, BUDGET_STYLE, budget_body
+from localguide.travel_budget import BUDGET_JS, BUDGET_STYLE, budget_body, TRIP_EXAMPLES, example_anchor
 from localguide.site import Document, STYLE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +43,29 @@ class TravelBudgetTests(unittest.TestCase):
             self.assertIn("budget-unit-" + key, parser.ids)
             self.assertIn("budget-discount-count-" + key, parser.ids)
             self.assertIn("budget-discount-unit-" + key, parser.ids)
+
+    def test_article_examples_only_when_article_exists(self):
+        from localguide.travel_guides import guide_body
+        data = json.loads((ROOT / "data/travel_guides.json").read_text(encoding="utf-8"))
+        articles = {g["id"]: g for g in data["items"]}
+        self.assertNotIn("この人数・入場料例を反映", budget_body())
+        for key, example in TRIP_EXAMPLES.items():
+            body = budget_body(example_ids={key})
+            parser = InputIDs()
+            parser.feed(body)
+            self.assertFalse(parser.duplicates)
+            self.assertIn(example_anchor(key), parser.ids)
+            self.assertIn("budget-apply-" + key, parser.ids)
+            self.assertIn(format(example["tickets"], ","), body)
+            self.assertIn(example["reviewed_on"], body)
+            self.assertIn('href="trip-' + key + '.html"', body)
+            self.assertIn('href="travel-budget.html#' + example_anchor(key) + '"',
+                          guide_body(articles[key]))
+            for other in set(TRIP_EXAMPLES) - {key}:
+                self.assertNotIn("budget-apply-" + other, parser.ids)
+            self.assertEqual(sum(example["counts"]), 6)
+            self.assertIn("交通費・宿泊費・食費などは現在の入力を維持", body)
+            self.assertIn("人数を変更した場合は入場料も再計算", body)
 
     def test_site_validator_accepts_only_reviewed_local_script(self):
         valid = Document()
@@ -110,6 +133,36 @@ bad = basic(); bad.food=-10;
 assert.throws(()=>calculate(bad),/食費/);
 bad = basic(); bad.distance=0; bad.fuelUnitPrice=null;
 assert.equal(calculate(bad).fuel, 0);
+const apply = module.exports.applyExample;
+const keys = ['adult','high','middle','elementary','preschool'];
+const fields = Object.fromEntries(keys.map(key=>['budget-count-'+key,{value:'99'}]));
+Object.assign(fields,{
+  'budget-other-tickets':{value:'777'},'budget-include-tickets':{checked:true},
+  'budget-stay':{value:'26400'},'budget-toll':{value:'2500'},'budget-food':{value:'9000'},
+  'budget-unit-adult':{value:'1234'}
+});
+const get=id=>fields[id];
+for(const [id,counts,tickets] of [
+  ['okayama-kurashiki-family-one-night',[2,0,2,2,0],1900],
+  ['naruto-tokushima-family-one-night',[2,1,1,2,0],4720]
+]){
+  assert.equal(apply(id,get),true);
+  assert.deepEqual(keys.map(k=>Number(get('budget-count-'+k).value)),counts);
+  assert.equal(get('budget-other-tickets').value,String(tickets));
+  assert.equal(get('budget-include-tickets').checked,false);
+  assert.equal(get('budget-stay').value,'26400');
+  assert.equal(get('budget-toll').value,'2500');
+  assert.equal(get('budget-food').value,'9000');
+  assert.equal(get('budget-unit-adult').value,'1234');
+  const input=basic(); input.includeTickets=false;
+  input.otherTickets=tickets;
+  input.tiers.forEach((row,i)=>row.count=counts[i]);
+  assert.equal(calculate(input).tickets,tickets);
+}
+const unchanged=JSON.stringify(fields);
+assert.equal(apply('__proto__',get),false);
+assert.equal(apply('okayama-kurashiki-family-one-night',id=>id==='budget-count-adult'?null:get(id)),false);
+assert.equal(JSON.stringify(fields),unchanged);
 console.log('Calculator math checks passed');
 """
         result = subprocess.run(["node", "-e", BUDGET_JS + "\n" + js],
