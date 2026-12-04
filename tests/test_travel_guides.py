@@ -64,6 +64,21 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         self.assertIn(".travel-booking-reference", STYLE)
         self.assertNotIn(".affiliate-link", STYLE)
 
+    def test_budget_and_lodging_jump_are_distinct_from_ad_links(self):
+        for guide in self.data["items"]:
+            content = guide_body(guide)
+            self.assertIn('href="travel-budget.html">旅行費用を無料計算', content)
+            self.assertEqual(content.count('id="lodging-info"'), 1)
+            self.assertIn('href="#lodging-info"', content)
+            self.assertLess(content.index('href="#lodging-info"'), content.index('id="lodging-info"'))
+            original = approved_affiliate_html(guide)
+            if original:
+                self.assertIn('宿泊・予約情報（広告・PRあり）', content)
+                self.assertEqual(content.count(original), 1)
+            else:
+                self.assertIn('宿泊情報を見る', content)
+                self.assertNotIn('宿泊・予約情報（広告・PRあり）', content)
+
     def test_disabling_link_falls_back_to_preparation_only(self):
         guide = copy.deepcopy(self.guide)
         guide.pop("affiliate")

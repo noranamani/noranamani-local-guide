@@ -57,6 +57,7 @@ class SearchRolloutTests(unittest.TestCase):
     def test_sister_sites_are_contextual_home_links_not_sitemap_entries(self):
         files, _ = create_files(ROOT, now_jst())
         home = files["index.html"]
+        self.assertIn('href="travel-budget.html">旅行費用を無料計算', home)
         for url in ("https://harima-gacha-navi.pages.dev/", "https://noranamani-gadget-deals.pages.dev/"):
             self.assertEqual(home.count('href="' + url + '"'), 1)
             self.assertNotIn(url, files["sitemap.xml"])

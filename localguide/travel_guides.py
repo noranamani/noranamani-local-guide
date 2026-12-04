@@ -243,7 +243,11 @@ def guide_body(guide):
                          '<span class="article-cover__note">※背景は装飾イメージです</span></div>')
     jumps = ('<nav class="article-jump" aria-label="日程別に移動">' +
              "".join('<a href="#day-' + str(i) + '">' + str(i) + '日目の行程を見る →</a>'
-                     for i in range(1, len(guide["days"]) + 1)) + '</nav>')
+                     for i in range(1, len(guide["days"]) + 1))
+             + '<a href="travel-budget.html">旅行費用を無料計算 →</a>'
+             + ('<a href="#lodging-info">宿泊・予約情報（広告・PRあり） →</a>'
+                if affiliate_markup else '<a href="#lodging-info">宿泊情報を見る →</a>')
+             + '</nav>')
     parts = [
         '<nav class="breadcrumbs" aria-label="現在位置">'
         '<a href="index.html">ホーム</a><span aria-hidden="true">›</span>'
@@ -297,7 +301,7 @@ def guide_body(guide):
                      + affiliate_markup + '</div>' if picttext else
                      '<p class="travel-booking-reference">' + affiliate_markup + '</p>')
         parts.extend([
-            '<section class="notice" aria-label="楽天トラベルの広告">',
+            '<section class="notice" id="lodging-info" aria-label="楽天トラベルの広告">',
             '<h2>' + escape(ad_heading) + '</h2>',
             '<p>' + escape(guide["lodging_note"]) + '</p>',
             '<p>' + escape(ad_explanation) + '</p>',
@@ -311,7 +315,7 @@ def guide_body(guide):
         ])
     else:
         parts.extend([
-            '<section class="notice"><h2>宿泊・楽天トラベルの比較は準備中</h2>',
+            '<section class="notice" id="lodging-info"><h2>宿泊・楽天トラベルの比較は準備中</h2>',
             '<p>' + escape(guide["lodging_note"]) + '</p></section>',
         ])
     parts.append('<section><h2>家族旅行の予約前チェック</h2><ul>')
