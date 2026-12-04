@@ -45,6 +45,19 @@ class PreviewReportTests(unittest.TestCase):
         self.assertIn("0件", text)
         self.assertIn("noindex", text)
 
+    def test_owner_file_is_not_counted_as_article(self):
+        from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT, SEARCH_CONSOLE_ORIGIN
+        path = self.root / "docs" / SEARCH_CONSOLE_FILE
+        path.write_bytes(SEARCH_CONSOLE_CONTENT.encode("utf-8"))
+        manifest = json.loads((self.root / "docs/.guide-manifest.json").read_text())
+        manifest["files"].append(SEARCH_CONSOLE_FILE)
+        self.put("docs/.guide-manifest.json", manifest)
+        self.put("config/page_rules.json", {"site_url": SEARCH_CONSOLE_ORIGIN})
+        self.assertEqual(preview_status(self.root)["html_total"], 2)
+        path.write_text("invalid", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            preview_status(self.root)
+
     def test_wrong_robots_directive_rejected(self):
         (self.root / "docs/places.html").write_text('<meta name="robots" content="nofollow">', encoding="utf-8")
         with self.assertRaises(ValueError):
