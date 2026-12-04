@@ -4,6 +4,9 @@ The visitor supplies all prices and eligibility. No facility fee, disability
 discount or total booking quote is inferred from an unverified source.
 """
 
+import json
+from html import escape
+
 FARE_CATEGORIES = (
     ("adult", "大人", 2),
     ("high", "高校生", 0),
@@ -11,6 +14,60 @@ FARE_CATEGORIES = (
     ("elementary", "小学生", 2),
     ("preschool", "未就学児", 0),
 )
+
+# Historical, explicitly selected article examples, not live prices.
+TRIP_EXAMPLES = {
+    "okayama-kurashiki-family-one-night": {
+        "label": "岡山・倉敷1泊2日",
+        "reviewed_on": "2026-12-04",
+        "people_label": "大人2人・中学生2人・小学生2人",
+        "counts": [2, 0, 2, 2, 0],
+        "tickets": 1900,
+        "conditions": "後楽園・岡山城の大人共通券と自然史博物館の常設展のみ。子どもは中学生以下。",
+    },
+    "naruto-tokushima-family-one-night": {
+        "label": "鳴門・徳島1泊2日",
+        "reviewed_on": "2026-12-04",
+        "people_label": "大人2人・高校生1人・中学生1人・小学生2人",
+        "counts": [2, 1, 1, 2, 0],
+        "tickets": 4720,
+        "conditions": "渦の道・エディ共通券、通常の土日の博物館常設展、あすたむらんど無料入園のみ。",
+    },
+}
+
+
+def example_anchor(guide_id):
+    return "budget-example-" + guide_id if guide_id in TRIP_EXAMPLES else None
+
+
+def example_panel(guide_ids):
+    cards = []
+    for guide_id, example in TRIP_EXAMPLES.items():
+        if guide_id not in guide_ids:
+            continue
+        cards.append(
+            '<div class="budget-example" id="' + example_anchor(guide_id) + '">'
+            '<h3>' + escape(example["label"]) + '</h3>'
+            '<p>' + escape(example["people_label"]) + '：入場料例 ' +
+            format(example["tickets"], ",") + '円</p>'
+            '<p class="budget-muted">料金確認日：' + example["reviewed_on"] + '。' +
+            escape(example["conditions"]) + '</p>'
+            '<button type="button" class="budget-reset" id="budget-apply-' + guide_id +
+            '">この人数・入場料例を反映</button> '
+            '<a href="trip-' + guide_id + '.html">記事と公式情報を見る</a></div>'
+        )
+    if not cards:
+        return ""
+    return ('<section class="budget-panel budget-examples" aria-labelledby="budget-example-title">'
+            '<h2 id="budget-example-title">旅行記事の入場料例から計算</h2>'
+            '<p>ボタンを押すと人数と「別施設の入場料」の合計を置き換え、'
+            '重複計算防止のため1施設分の入場料計算をオフにします。'
+            '交通費・宿泊費・食費などは現在の入力を維持します。</p>'
+            '<p class="budget-muted">確認日時点の入場料例であり、現在の料金や旅行総額ではありません。'
+            '人数を変更した場合は入場料も再計算し、料金・割引条件は公式案内を確認してください。</p>'
+            + "".join(cards) +
+            '<p id="budget-example-status" role="status" aria-live="polite"></p></section>')
+
 
 BUDGET_STYLE = """
 /* Family trip budget calculator: local component styles only. */
@@ -45,6 +102,12 @@ BUDGET_STYLE = """
 .budget-alert[data-error="true"] { color: #a02e27; font-weight: 700; }
 .budget-reset { display: inline-block; border: 1px solid #789a88; background: #fff; border-radius: 9px; padding: .65rem 1rem; font: inherit; font-weight: 750; color: #075847; cursor: pointer; }
 .budget-related { max-width: 72ch; margin-top: 1.5rem; }
+.budget-examples { margin: 0 0 1.3rem; }
+.budget-example { border-top: 1px solid #d8e6db; padding: .9rem 0; scroll-margin-top: 1rem; }
+.budget-example h3 { margin: 0 0 .4rem; }
+.budget-example a { display: inline-block; margin-top: .4rem; }
+.budget-example:target { outline: 2px solid #789a88; outline-offset: 4px; }
+#budget-example-status:empty { margin: 0; }
 .budget-related h2 { margin-top: 0; }
 @media (max-width: 770px) {
  .budget-layout { grid-template-columns: minmax(0, 1fr); }
@@ -63,6 +126,20 @@ BUDGET_JS = r"""
   "use strict";
   var CATEGORY_KEYS = ["adult", "high", "middle", "elementary", "preschool"];
   var MAX_COUNT = 99, MAX_MONEY = 100000000;
+  var EXAMPLES = __TRIP_EXAMPLES_JSON__;
+  function applyExample(key, get) {
+    if (!Object.prototype.hasOwnProperty.call(EXAMPLES, key)) { return false; }
+    var example = EXAMPLES[key];
+    var fields = CATEGORY_KEYS.map(function (k) { return get("budget-count-" + k); });
+    var tickets = get("budget-other-tickets");
+    var toggle = get("budget-include-tickets");
+    // All required fields must exist before any mutation.
+    if (!tickets || !toggle || fields.some(function (f) { return !f; })) { return false; }
+    fields.forEach(function (f, i) { f.value = String(example.counts[i]); });
+    tickets.value = String(example.tickets);
+    toggle.checked = false;
+    return true;
+  }
 
   function number(value, label, maximum, isInteger) {
     if (value === null || value === undefined || value === "") {
@@ -146,6 +223,7 @@ BUDGET_JS = r"""
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports.calculateBudget = calculateBudget;
+    module.exports.applyExample = applyExample;
   }
   if (typeof document === "undefined") { return; }
 
@@ -234,11 +312,25 @@ BUDGET_JS = r"""
       input.addEventListener("input", update);
       input.addEventListener("change", changed);
     });
+    Object.keys(EXAMPLES).forEach(function (key) {
+      var button = el("budget-apply-" + key);
+      if (!button) { return; }
+      button.addEventListener("click", function () {
+        if (!applyExample(key, el)) { return; }
+        changed();
+        var status = el("budget-example-status");
+        if (status) {
+          status.textContent = EXAMPLES[key].label + "の人数と入場料例を反映しました。交通費・宿泊費などを入力してください。";
+        }
+      });
+    });
     el("budget-reset").addEventListener("click", function () {
       document.querySelectorAll(".budget-entry input[type=number]").forEach(function (input) {
         input.value = input.defaultValue;
       });
       ticketToggle.checked = false;
+      var exampleStatus = el("budget-example-status");
+      if (exampleStatus) { exampleStatus.textContent = ""; }
       changed();
     });
     changed();
@@ -249,7 +341,7 @@ BUDGET_JS = r"""
     init();
   }
 }());
-"""
+""".replace("__TRIP_EXAMPLES_JSON__", json.dumps(TRIP_EXAMPLES, ensure_ascii=False))
 
 
 def _number_input(identifier, label, default="", *, step="1", placeholder="0"):
@@ -262,7 +354,7 @@ def _number_input(identifier, label, default="", *, step="1", placeholder="0"):
     )
 
 
-def budget_body(travel_available=True, nearby_available=True):
+def budget_body(travel_available=True, nearby_available=True, example_ids=()):
     persons = "".join(
         _number_input("count-" + key, label + "（人）", str(default))
         for key, label, default in FARE_CATEGORIES
@@ -282,9 +374,9 @@ def budget_body(travel_available=True, nearby_available=True):
         '<p>車での移動、宿泊、食費、入場料をまとめて計算。'
         '施設の割引対象者や付き添いの条件を確認したうえで、割引後の料金も比較できます。</p>'
         '<p class="budget-muted">入力内容はこの端末内だけで計算し、送信・保存しません。'
-        '金額はすべてご自身で入力してください。未入力の費用は合計に含まれません。</p>'
-        '</div>'
-        '<div class="budget-layout"><div class="budget-entry" aria-label="旅行費用の入力">'
+        '料金例を選ぶか、ご自身で金額を入力してください。未入力の費用は合計に含まれません。</p>'
+        '</div>' + example_panel(example_ids)
+        + '<div class="budget-layout"><div class="budget-entry" aria-label="旅行費用の入力">'
         '<fieldset class="budget-panel"><legend>1. 一緒に旅行する人数</legend>'
         '<p class="budget-muted">年齢区分は入力の目安です。実際の施設料金区分とは異なることがあります。</p>'
         '<div class="budget-fields">' + persons + '</div></fieldset>'
