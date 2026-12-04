@@ -70,24 +70,52 @@ class FamilyTravelEditorialTests(unittest.TestCase):
                 else:
                     self.assertNotIn("hb.afl.rakuten.co.jp", content)
 
-    def test_new_cost_guides_are_proposals_with_sources_and_no_unissued_ads(self):
+    def test_cost_guides_are_proposals_with_sources_and_manual_ads(self):
         ids = {"okayama-kurashiki-family-one-night", "naruto-tokushima-family-one-night"}
         selected = {g["id"]: g for g in self.current_data["items"] if g["id"] in ids}
         self.assertEqual(set(selected), ids)
         for guide in selected.values():
             self.assertEqual(guide["trip_basis"], "proposed")
-            self.assertNotIn("affiliate", guide)
             self.assertEqual(len({s["official_url"] for d in guide["days"] for s in d["stops"]}), 4)
             html = guide_body(guide)
-            self.assertIn("宿泊先を選ぶポイント", html)
             self.assertIn("実際の訪問記録ではありません", html)
             self.assertIn("旅行費用を無料計算", html)
-            self.assertNotIn("hb.afl.rakuten.co.jp", html)
+            self.assertIn("広告・PR：この記事には", html)
+            self.assertEqual(html.count(approved_affiliate_html(guide)), 1)
             self.assertIn("2026年12月4日確認", html)
         self.assertIn("1,900円", guide_body(selected["okayama-kurashiki-family-one-night"]))
         self.assertIn("3,920円", guide_body(selected["naruto-tokushima-family-one-night"]))
         self.assertIn("1,020円", guide_body(selected["naruto-tokushima-family-one-night"]))
         self.assertIn("4,720円", guide_body(selected["naruto-tokushima-family-one-night"]))
+
+    def test_all_five_overnight_guides_have_matching_owner_issued_ads(self):
+        expected = (
+            ("himeji-ako-family-one-night", "https://travel.rakuten.co.jp/yado/hyogo/nannansei.html", "姫路・相生・赤穂エリア"),
+            ("okayama-kurashiki-family-one-night", "https://travel.rakuten.co.jp/yado/okayama/", "岡山県"),
+            ("naruto-tokushima-family-one-night", "https://travel.rakuten.co.jp/yado/tokushima/tokushima.html", "徳島・鳴門エリア"),
+        )
+        for key, destination, area in expected:
+            guide = next(g for g in self.current_data["items"] if g["id"] == key)
+            with self.subTest(key=key):
+                entry = guide["affiliate"]
+                self.assertEqual(entry["destination_url"], destination)
+                self.assertEqual(entry["type"], "manually_generated_html")
+                original = approved_affiliate_html(guide)
+                self.assertEqual(original, entry["source_html"])
+                html = guide_body(guide)
+                self.assertEqual(html.count(original), 1)
+                self.assertIn("楽天トラベルの" + area + "宿泊施設一覧（通常リンク）", html)
+                self.assertNotIn("淡路島エリア宿泊施設一覧", html)
+                self.assertNotIn("この記事に予約広告は掲載していません", html)
+                self.assertIn('href="' + destination + '" rel="noopener noreferrer"', html)
+                self.assertLess(html.index("広告・PR：この記事には"), html.index(original))
+                self.assertIn("成果報酬が発生する場合があります", html)
+                self.assertIn("広告・PRリンク", guide_card(guide))
+                no_ad = copy.deepcopy(guide)
+                no_ad.pop("affiliate")
+                self.assertNotIn("hb.afl.rakuten.co.jp", guide_body(no_ad))
+        self.assertEqual(sum(bool(approved_affiliate_html(g)) for g in self.current_data["items"]
+                             if len(g["days"]) > 1), 5)
 
     def test_day_trip_guides_have_correct_duration_and_no_lodging_ads(self):
         for key, amount in {"himeji-tegara-family-day-trip": "1,600円", "akashi-science-park-family-day-trip": "1,400円"}.items():
