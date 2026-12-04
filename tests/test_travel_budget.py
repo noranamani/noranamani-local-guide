@@ -33,6 +33,12 @@ class TravelBudgetTests(unittest.TestCase):
         self.assertFalse(parser.duplicates)
         self.assertIn("budget-total", parser.ids)
         self.assertIn("budget-reset", parser.ids)
+        for identifier in ("budget-save-a", "budget-save-b", "budget-compare-clear",
+                           "budget-compare-a-total", "budget-compare-b-total",
+                           "budget-compare-difference", "budget-compare-status"):
+            self.assertIn(identifier, parser.ids)
+        self.assertIn('href="#budget-compare"', body)
+        self.assertIn("ページを閉じると消え", body)
         self.assertIn('id="budget-include-tickets"', body)
         self.assertIn("割引は自動判定しません", body)
         self.assertIn("送信・保存しません", body)
@@ -144,7 +150,9 @@ Object.assign(fields,{
 const get=id=>fields[id];
 for(const [id,counts,tickets] of [
   ['okayama-kurashiki-family-one-night',[2,0,2,2,0],1900],
-  ['naruto-tokushima-family-one-night',[2,1,1,2,0],4720]
+  ['naruto-tokushima-family-one-night',[2,1,1,2,0],4720],
+  ['himeji-tegara-family-day-trip',[2,0,2,2,0],1600],
+  ['akashi-science-park-family-day-trip',[2,1,1,2,0],1400]
 ]){
   assert.equal(apply(id,get),true);
   assert.deepEqual(keys.map(k=>Number(get('budget-count-'+k).value)),counts);
@@ -163,6 +171,24 @@ const unchanged=JSON.stringify(fields);
 assert.equal(apply('__proto__',get),false);
 assert.equal(apply('okayama-kurashiki-family-one-night',id=>id==='budget-count-adult'?null:get(id)),false);
 assert.equal(JSON.stringify(fields),unchanged);
+const snapshot = module.exports.snapshotEstimate;
+const compare = module.exports.compareEstimates;
+const firstInput=basic(), secondInput=basic();
+secondInput.stay += 5000;
+const first=snapshot(firstInput), second=snapshot(secondInput);
+assert.equal(first.total,48950);
+assert.equal(compare(first,second).delta,5000);
+assert.equal(compare(first,second).sameParty,true);
+assert.equal(compare(second,first).delta,-5000);
+assert.equal(compare(first,first).delta,0);
+assert.equal(compare(null,second),null);
+firstInput.stay=0;
+firstInput.tiers[0].count=99;
+assert.equal(first.total,48950);
+assert.equal(first.counts[0],2);
+const different=basic();different.tiers[0].count=3;
+assert.equal(compare(first,snapshot(different)).sameParty,false);
+assert.throws(()=>snapshot(bad={...basic(),food:-10}),/食費/);
 console.log('Calculator math checks passed');
 """
         result = subprocess.run(["node", "-e", BUDGET_JS + "\n" + js],

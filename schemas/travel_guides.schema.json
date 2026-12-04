@@ -60,7 +60,7 @@
           },
           "days": {
             "type": "array",
-            "minItems": 2,
+            "minItems": 1,
             "maxItems": 3,
             "items": {
               "type": "object",
