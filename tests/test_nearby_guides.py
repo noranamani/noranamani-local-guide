@@ -46,6 +46,7 @@ class NearbyGuideTests(unittest.TestCase):
         dates = {"awaji-family-one-night": "2026-10-16T10:00:00+09:00",
                  "sanin-family-one-night": "2026-10-16T10:30:00+09:00",
                  "himeji-ako-family-one-night": "2026-11-16T10:55:00+09:00"}
+        travel["items"] = [g for g in travel["items"] if g["id"] in dates]
         for guide in travel["items"]:
             guide["review_status"] = "preview"
             guide["last_reviewed_at"] = dates[guide["id"]]

@@ -173,7 +173,9 @@ def guide_card(guide, compact=False):
     notice = ("実際の家族旅行をもとにした訪問ルートです。宿泊施設への広告・PRリンクがあります。"
               if is_actual and promo
               else "公式施設情報をもとに作成。個別宿泊施設の比較は準備中で、記事には広告・PRリンクを含みます。"
-              if promo else "公式施設情報をもとに作成。宿泊比較・広告リンクは準備中です。")
+              if promo else "公式施設情報をもとに作成。宿泊先を選ぶ条件を紹介。予約広告は掲載していません。"
+              if guide["review_status"] == "approved"
+              else "公式施設情報をもとに作成。宿泊比較・広告リンクは準備中です。")
     # Card-only copy derived from each existing article, not a change to article data.
     presets = {
         "awaji-family-one-night": (
@@ -183,6 +185,14 @@ def guide_card(guide, compact=False):
         "sanin-family-one-night": (
             "山陰1泊2日", "山陰の旅",
             "水木しげるロードから出雲・鳥取砂丘へ。実際に巡った家族旅の記録。"
+        ),
+        "okayama-kurashiki-family-one-night": (
+            "岡山・倉敷1泊2日", "岡山・倉敷の旅",
+            "庭園とお城、町歩きと博物館。共通券と子どもの入場料を活用。"
+        ),
+        "naruto-tokushima-family-one-night": (
+            "鳴門・徳島1泊2日", "鳴門・徳島の旅",
+            "渦潮と科学体験を組み合わせ、家族の入場料を節約するプラン。"
         ),
     }
     label, scenic_label, short_summary = presets.get(
@@ -316,7 +326,9 @@ def guide_body(guide):
         ])
     else:
         parts.extend([
-            '<section class="notice" id="lodging-info"><h2>宿泊・楽天トラベルの比較は準備中</h2>',
+            '<section class="notice" id="lodging-info"><h2>' +
+            ('宿泊先を選ぶポイント' if guide["review_status"] == "approved"
+             else '宿泊・楽天トラベルの比較は準備中') + '</h2>',
             '<p>' + escape(guide["lodging_note"]) + '</p></section>',
         ])
     parts.append('<section><h2>家族旅行の予約前チェック</h2><ul>')
