@@ -13,6 +13,7 @@ from .core import GuideError, parse_time, safe_url
 from .travel_budget import example_anchor
 
 MAX_SEO_REVIEW_AGE = timedelta(days=90)
+MAX_HOME_TRAVEL_GUIDES = 8
 
 
 def approved_picttext_html(guide, entry, original):
@@ -369,13 +370,25 @@ def guide_body(guide):
     return "".join(parts)
 
 
+def recent_travel_guides(visible):
+    """Show approved guides first, then recently reviewed articles; keep stable ties."""
+    return sorted(visible, key=lambda g: (g["review_status"] == "approved",
+                                           parse_time(g["last_reviewed_at"])), reverse=True)
+
+
+def home_travel_guides(visible):
+    """Keep the home page bounded as the weekly catalogue grows."""
+    return recent_travel_guides(visible)[:MAX_HOME_TRAVEL_GUIDES]
+
+
 def travel_selection(visible):
     """Editorial navigation using only the articles present in this build.
 
     Seasonal suggestions are planning ideas, not real-time event or bloom claims.
     """
-    day = [g for g in visible if len(g["days"]) == 1]
-    overnight = [g for g in visible if len(g["days"]) > 1]
+    ordered = recent_travel_guides(visible)
+    day = [g for g in ordered if len(g["days"]) == 1]
+    overnight = [g for g in ordered if len(g["days"]) > 1]
     available = {g["id"]: g for g in visible}
     groups = (("travel-day", "日帰りのおでかけ", day),
               ("travel-overnight", "宿泊する家族旅行", overnight))
