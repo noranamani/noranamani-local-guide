@@ -54,6 +54,17 @@ class SearchRolloutTests(unittest.TestCase):
         self.assertNotIn(SITE + "/about.html", locations)
         self.assertNotIn(SITE + "/travel.html", locations)
 
+    def test_sister_sites_are_contextual_home_links_not_sitemap_entries(self):
+        files, _ = create_files(ROOT, now_jst())
+        home = files["index.html"]
+        for url in ("https://harima-gacha-navi.pages.dev/", "https://noranamani-gadget-deals.pages.dev/"):
+            self.assertEqual(home.count('href="' + url + '"'), 1)
+            self.assertNotIn(url, files["sitemap.xml"])
+            self.assertNotIn(url, files["travel-budget.html"])
+        self.assertIn('aria-labelledby="related-sites-title"', home)
+        self.assertIn("同じ運営者", home)
+        self.assertNotIn("noranamani.github.io", home)
+
     def test_nonrecent_or_future_nearby_reviews_not_indexable(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "data"
