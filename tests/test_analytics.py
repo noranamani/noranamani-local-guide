@@ -30,6 +30,9 @@ class AnalyticsTests(unittest.TestCase):
                 parser.close()
                 self.assertFalse(parser.errors)
         self.assertIn("Google Analyticsオプトアウトアドオン", files["about.html"])
+        self.assertIn("広告URL全文・計算入力値・予約内容は含めません", files["about.html"])
+        self.assertNotIn("travel_budget_open", files["travel-budget.html"])
+        self.assertNotIn("affiliate_click", files["travel-budget.html"])
         self.assertIn("旅行費用計算ツールのページにはGoogle Analyticsタグを設置せず", files["about.html"])
         self.assertNotIn("google", files["sitemap.xml"].lower())
 
@@ -61,11 +64,11 @@ class AnalyticsTests(unittest.TestCase):
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const run = origin => {
-  const appended = [];
-  const ctx = {location:{origin}, document:{createElement:()=>({}),head:{appendChild:x=>appended.push(x)}}};
+  const appended = [], listeners = {};
+  const ctx = {URL,location:{origin}, document:{createElement:()=>({}),head:{appendChild:x=>appended.push(x)},addEventListener:(name,fn,options)=>{assert.equal(options.passive,true);assert.equal(listeners[name],undefined);listeners[name]=fn;}}};
   ctx.window = ctx;
   vm.runInNewContext(CODE,ctx);
-  return {ctx,appended};
+  return {ctx,appended,listeners};
 };
 const good = run("https://harima-yorimichi.pages.dev");
 const calls = Array.from(good.ctx.dataLayer, x=>Array.from(x));
@@ -76,10 +79,36 @@ assert.equal(calls[1][2].allow_google_signals,false);
 assert.equal(calls[1][2].allow_ad_personalization_signals,false);
 assert.equal(good.appended.length,1);
 assert.equal(good.appended[0].src,"https://www.googletagmanager.com/gtag/js?id=G-MZ1SH2N3JH");
+const affiliate = "https://hb.afl.rakuten.co.jp/hgc/example/?pc=example";
+const click = (href, {sponsored=true,inside=true,image=false,trusted=true,prevented=false}={}) => {
+  const link = {href,relList:{contains:x=>sponsored&&x==="sponsored"},closest:x=>inside&&x===".travel-booking-reference",querySelector:x=>image&&x==="img"};
+  good.listeners.click({target:{closest:()=>link},isTrusted:trusted,defaultPrevented:prevented});
+};
+click(affiliate);
+click(affiliate,{image:true});
+click(affiliate,{inside:false});
+click(affiliate,{sponsored:false});
+click(affiliate,{trusted:false});
+click(affiliate,{prevented:true});
+click("https://hb.afl.rakuten.co.jp.example.com/hgc/example/");
+click("https://hb.afl.rakuten.co.jp/hsc/example/");
+click("https://travel.rakuten.co.jp/yado/hyogo/");
+click("https://example.org/");
+click("https://example.org/travel-budget");
+click("/travel-budget-other");
+click("/travel-budget.html#example");
+click("/travel-budget");
+const events = Array.from(good.ctx.dataLayer, x=>Array.from(x)).slice(2);
+assert.equal(events.length,4);
+assert.equal(JSON.stringify(events[0]),JSON.stringify(["event","affiliate_click",{item_category:"travel_lodging",link_placement:"travel_lodging:text"}]));
+assert.equal(JSON.stringify(events[1]),JSON.stringify(["event","affiliate_click",{item_category:"travel_lodging",link_placement:"travel_lodging:image"}]));
+assert.equal(JSON.stringify(events[2]),JSON.stringify(["event","travel_budget_open"]));
+assert.equal(JSON.stringify(events[3]),JSON.stringify(["event","travel_budget_open"]));
 for (const host of ["https://preview.harima-yorimichi.pages.dev","http://harima-yorimichi.pages.dev","https://example.com"]) {
   const other = run(host);
   assert.equal(other.appended.length,0);
   assert.equal(other.ctx.dataLayer,undefined);
+  assert.equal(other.listeners.click,undefined);
 }
 """
         proc = subprocess.run(["node", "-e", js.replace("CODE", json.dumps(code))], capture_output=True, text=True)
