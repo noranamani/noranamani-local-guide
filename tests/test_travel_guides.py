@@ -18,13 +18,24 @@ NOW = parse_time("2026-10-16T11:00:00+09:00")
 
 class FamilyTravelEditorialTests(unittest.TestCase):
     def setUp(self):
-        self.data = json.loads((ROOT / "data/travel_guides.json").read_text(encoding="utf-8"))
+        self.current_data = json.loads((ROOT / "data/travel_guides.json").read_text(encoding="utf-8"))
+        # Historical preview scenarios use explicit dates/status, not the
+        # evolving current editorial approval state.
+        self.data = copy.deepcopy(self.current_data)
+        first_reviews = {
+            "awaji-family-one-night": "2026-10-16T10:00:00+09:00",
+            "sanin-family-one-night": "2026-10-16T10:30:00+09:00",
+            "himeji-ako-family-one-night": "2026-11-16T10:55:00+09:00",
+        }
+        for guide in self.data["items"]:
+            guide["review_status"] = "preview"
+            guide["last_reviewed_at"] = first_reviews[guide["id"]]
         self.guide = self.data["items"][0]
 
     def test_schema_and_distinct_primary_links(self):
         schema = json.loads((ROOT / "schemas/travel_guides.schema.json").read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
-        Draft202012Validator(schema, format_checker=FormatChecker()).validate(self.data)
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(self.current_data)
         guides = reviewed_guides(self.data, NOW)
         self.assertEqual(len(guides), 2)
         self.assertEqual(guides[0]["review_status"], "preview")
@@ -32,6 +43,30 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         self.assertEqual(len(current_guides), 3)
         urls = [stop["official_url"] for day in self.guide["days"] for stop in day["stops"]]
         self.assertEqual(len(set(urls)), 3)
+
+    def test_reviewed_articles_are_eligible_and_preserve_original_affiliate_html(self):
+        current = max(parse_time(g["last_reviewed_at"]) for g in self.current_data["items"])
+        guides = reviewed_guides(self.current_data, current)
+        self.assertEqual(len(guides), 3)
+        for guide in guides:
+            with self.subTest(guide=guide["id"]):
+                self.assertTrue(search_eligible(guide, current))
+                self.assertFalse(search_eligible(guide, parse_time(guide["last_reviewed_at"]) + timedelta(days=91)))
+                content = guide_body(guide)
+                self.assertNotIn("記事確認中", guide_card(guide))
+                self.assertIn(parse_time(guide["last_reviewed_at"]).date().isoformat(), content)
+                if guide.get("trip_basis") == "actual_trip":
+                    self.assertIn("確認済みの旅行記", guide_card(guide))
+                    self.assertIn("2026年の家族旅行", content)
+                else:
+                    self.assertIn("実際の訪問記録ではありません", content)
+                    self.assertIn("確認済みのモデルコース", guide_card(guide))
+                original = approved_affiliate_html(guide)
+                if original:
+                    self.assertEqual(content.count(original), 1)
+                    self.assertIn("広告・PR：この記事には", content)
+                else:
+                    self.assertNotIn("hb.afl.rakuten.co.jp", content)
 
     def test_preview_content_has_unmodified_rakuten_link_with_prominent_pr_notice(self):
         self.assertEqual(travel_filename(self.guide), "trip-awaji-family-one-night.html")

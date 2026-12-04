@@ -90,6 +90,13 @@ class HomepageRefreshTests(unittest.TestCase):
             guide_data = json.loads(
                 (Path(__file__).resolve().parents[1] / "data/travel_guides.json")
                 .read_text(encoding="utf-8"))
+            # Explicit historical content fixture; production review dates may advance.
+            dates = {"awaji-family-one-night": "2026-10-16T10:00:00+09:00",
+                     "sanin-family-one-night": "2026-10-16T10:30:00+09:00",
+                     "himeji-ako-family-one-night": "2026-11-16T10:55:00+09:00"}
+            for guide in guide_data["items"]:
+                guide["review_status"] = "preview"
+                guide["last_reviewed_at"] = dates[guide["id"]]
             with patch("localguide.site.validate_data", return_value={
                 "events": {"items": []}, "places": {"items": []},
                 "travel_guides": guide_data
