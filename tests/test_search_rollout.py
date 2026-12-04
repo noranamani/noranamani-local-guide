@@ -7,6 +7,7 @@ from pathlib import Path
 
 from localguide.core import now_jst, parse_time
 from localguide.site import create_files, evergreen_nearby_indexable
+from localguide.travel_guides import reviewed_guides, search_eligible, travel_filename
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = parse_time("2026-11-19T23:00:00+09:00")
@@ -18,7 +19,8 @@ class SearchRolloutTests(unittest.TestCase):
         # This is an integration test against CURRENT committed records, not
         # the 2026-11-19 frozen event fixture used by the test below. The
         # approved CSV updates daily, so a fixed earlier clock becomes invalid.
-        files, _ = create_files(ROOT, now_jst())
+        now = now_jst()
+        files, _ = create_files(ROOT, now)
         wanted = {
             "index.html": SITE + "/",
             "travel-budget.html": SITE + "/travel-budget.html",
@@ -35,14 +37,20 @@ class SearchRolloutTests(unittest.TestCase):
                 page = files[filename]
                 self.assertIn('name="robots" content="index,follow"', page)
                 self.assertIn(f'rel="canonical" href="{canonical}"', page)
-        for filename in ("about.html", "travel.html", "places.html", "official-events.html"):
+        raw = json.loads((ROOT / "data/travel_guides.json").read_text(encoding="utf-8"))
+        eligible = {travel_filename(g) for g in reviewed_guides(raw, now) if search_eligible(g, now)}
+        if eligible:
+            eligible.add("travel.html")
+        for filename in ("about.html", "travel.html", "places.html", "official-events.html",
+                         *[n for n in files if n.startswith("trip-") and n.endswith(".html")]):
             if filename in files:
-                with self.subTest(noindex=filename):
-                    self.assertIn('name="robots" content="noindex,follow"', files[filename])
-                    self.assertNotIn('rel="canonical"', files[filename])
-        for filename in files:
-            if filename.startswith("trip-") and filename.endswith(".html"):
-                self.assertIn('name="robots" content="noindex,follow"', files[filename])
+                with self.subTest(filename=filename):
+                    if filename in eligible:
+                        self.assertIn('name="robots" content="index,follow"', files[filename])
+                        self.assertIn(f'rel="canonical" href="{SITE}/{filename}"', files[filename])
+                    else:
+                        self.assertIn('name="robots" content="noindex,follow"', files[filename])
+                        self.assertNotIn('rel="canonical"', files[filename])
 
         self.assertIn("User-agent: *\nAllow: /\n", files["robots.txt"])
         self.assertIn(SITE + "/sitemap.xml", files["robots.txt"])
@@ -52,7 +60,8 @@ class SearchRolloutTests(unittest.TestCase):
         self.assertTrue(set(wanted.values()) <= locations)
         self.assertNotIn(SITE + "/index.html", locations)
         self.assertNotIn(SITE + "/about.html", locations)
-        self.assertNotIn(SITE + "/travel.html", locations)
+        self.assertEqual({u for u in locations if u.startswith(SITE + "/trip-") or u == SITE + "/travel.html"},
+                         {SITE + "/" + n for n in eligible})
 
     def test_sister_sites_are_contextual_home_links_not_sitemap_entries(self):
         files, _ = create_files(ROOT, now_jst())

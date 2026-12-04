@@ -167,6 +167,7 @@ def guide_card(guide, compact=False):
     is_actual = guide.get("trip_basis") == "actual_trip"
     status = ("旅行記（記事確認中）" if is_actual and guide["review_status"] == "preview"
               else "記事確認中" if guide["review_status"] == "preview"
+              else "確認済みの旅行記" if is_actual
               else "確認済みのモデルコース")
     promo = bool(approved_affiliate_html(guide))
     notice = ("実際の家族旅行をもとにした訪問ルートです。宿泊施設への広告・PRリンクがあります。"
@@ -219,11 +220,11 @@ def guide_body(guide):
     picttext = (guide.get("affiliate") or {}).get("type") == "manually_generated_picttext_html"
     status = ("2026年の家族旅行で訪れた順番をもとにした記録です。最新の営業時間・料金は各公式案内をご確認ください。"
               if is_actual
-              else "公開前確認中のモデルコースです。個別宿泊施設の料金・定員は未確認です."
+              else "公開前確認中のモデルコースです。個別宿泊施設の料金・定員は未確認です。"
               if affiliate_markup and guide["review_status"] == "preview"
               else "公開前確認中のモデルコースです。宿泊施設の紹介と楽天トラベル広告は準備中です。"
               if guide["review_status"] == "preview"
-              else "訪問先の最新の営業日・料金・参加条件は各施設の公式案内で確認してください。")
+              else "公式情報を確認したモデルコースです。実際の訪問記録ではありません。訪問先の最新の営業日・料金・参加条件は各施設の公式案内で確認してください。")
     ad_notice = ('<p class="ad-notice">広告・PR：この記事には楽天トラベルの'
                  'アフィリエイトリンクを掲載しています。</p>' if affiliate_markup else '')
     if guide["id"] == "awaji-family-one-night":
