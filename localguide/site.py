@@ -22,6 +22,7 @@ from .official_event_hub import official_event_links, event_finder_body
 from .community_event_sources import reviewed_community_event_sources, community_event_section
 from .curated_events import public_curated_events, curated_event_cards
 from .search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT, verification_origin
+from .analytics import analytics_tag, without_approved_analytics, GA4_PRIVACY
 
 
 PHOTO_ASSETS = ("harima-hero-photo.webp", "awaji-photo.webp", *(image[0] for image in NEARBY_IMAGES.values()))
@@ -697,7 +698,7 @@ def page(title, description, body, filename, site_url, indexable, nav, home=Fals
 <meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="{escaped(SITE_NAME)}"><meta property="og:title" content="{escaped(title)} | {escaped(SITE_NAME)}">
 <meta property="og:description" content="{escaped(description)}"><meta name="twitter:card" content="summary">
-<meta name="robots" content="{robots}">{canonical}{hero_preload}<link rel="stylesheet" href="styles.css"></head>
+<meta name="robots" content="{robots}">{canonical}{hero_preload}<link rel="stylesheet" href="styles.css">{analytics_tag(site_url, filename)}</head>
 <body><a class="skip-link" href="#main-content">本文へ移動</a>
 <header class="{header_class}"><div class="site-header__inner">
 {header_identity}
@@ -771,7 +772,7 @@ def qualified(events, rules):
             and len({e.get("organizer_label") for e in events if e.get("organizer_label")}) >= minimum["min_distinct_organizers"])
 
 
-def about_content():
+def about_content(site_url=None):
     """Explain current services without claiming verified live measurement."""
     return (
         '<section class="intro" aria-label="サイトの紹介">'
@@ -805,6 +806,7 @@ def about_content():
         '<p>Cloudflare Web Analyticsは、Cookieを利用せず、個々の訪問者を特定するための'
         '個人情報を収集しない仕組みとして提供されています。'
         'なお、サイト配信・セキュリティのための通信情報の取扱いは、この解析とは別に行われる場合があります。</p>'
+        + (GA4_PRIVACY if verification_origin(site_url) else '') +
         '<p>一部の記事には外部の広告画像やリンクが含まれます。画像の表示やリンクの利用に伴い、'
         '外部サービスへの通信が発生する場合があります。各事業者による情報の取扱いは、'
         'それぞれの方針をご確認ください。</p>'
@@ -880,7 +882,7 @@ def create_files(root, now):
 
     add("about.html", "このサイトについて",
         "はりまよりみちの運営案内、掲載情報の確認方法、広告・PR、プライバシーと外部サービスについてご案内します。",
-        about_content(), False)
+        about_content(url), False)
     if official_links:
         add("official-events.html", "地域のイベント情報を探す",
             "播磨地域の自治体等の公式イベント案内と、独立した民間のイベント情報サイトを分けて紹介します。",
@@ -1184,7 +1186,7 @@ def validate_site(output, site_url=None):
             continue
         if filename.endswith(".html"):
             document = Document()
-            document.feed(content)
+            document.feed(without_approved_analytics(content, site_url, filename))
             document.close()
             if (document.errors or document.stack or document.lang != "ja" or not document.charset
                     or not "".join(document.title).strip() or not "".join(document.headings).strip()
