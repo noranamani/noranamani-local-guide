@@ -21,6 +21,7 @@ from .nearby_facility_links import reviewed_facility_links, facility_links_secti
 from .official_event_hub import official_event_links, event_finder_body
 from .community_event_sources import reviewed_community_event_sources, community_event_section
 from .curated_events import public_curated_events, curated_event_cards
+from .search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT, verification_origin
 
 
 PHOTO_ASSETS = ("harima-hero-photo.webp", "awaji-photo.webp", *(image[0] for image in NEARBY_IMAGES.values()))
@@ -866,6 +867,10 @@ def create_files(root, now):
                               "awaji-card.svg": AWAJI_SCENE,
                               **{name: load_photo_asset(name) for name in PHOTO_ASSETS}}, []
     url = rules["site_url"]
+    # The owner confirmed this exact filename in Search Console. Treat it as
+    # a static verification asset, never a public article or sitemap entry.
+    if verification_origin(url):
+        files[SEARCH_CONSOLE_FILE] = SEARCH_CONSOLE_CONTENT
 
     def add(filename, title, description, body, indexable, *, heading_in_body=False):
         files[filename] = page(title, description, body, filename, url, indexable, nav,
@@ -1173,6 +1178,10 @@ def validate_site(output, site_url=None):
         inspect_text(content)
         if not content.strip():
             raise GuideError("空の生成物があります")
+        if filename == SEARCH_CONSOLE_FILE:
+            if not verification_origin(site_url) or path.read_bytes() != SEARCH_CONSOLE_CONTENT.encode("utf-8"):
+                raise GuideError("Search Console確認ファイルが不正です")
+            continue
         if filename.endswith(".html"):
             document = Document()
             document.feed(content)

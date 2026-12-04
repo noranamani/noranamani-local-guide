@@ -14,6 +14,7 @@ from localguide.__main__ import main
 from localguide.core import GuideError, active_occurrences, atomic_json, parse_time, read_json, safe_url, workspace_lock
 from localguide.normalize import csv_records, merge_events
 from localguide.site import build, event_file, validate_site
+from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
 from localguide.sources import AccessStopped, MAX_BYTES, NoRedirect, approved, collect, fetch
 from localguide.validation import validate_data
 
@@ -507,6 +508,10 @@ class SiteTests(Workspace):
         self.assertIn("about.html", manifest["files"])
         self.assertIn(event_file(self.event), manifest["files"])
         for name in manifest["files"]:
+            if name == SEARCH_CONSOLE_FILE:
+                self.assertEqual((self.root / "docs" / name).read_bytes(),
+                                 SEARCH_CONSOLE_CONTENT.encode("utf-8"))
+                continue
             if not name.endswith(".html"):
                 continue
             with self.subTest(page=name):

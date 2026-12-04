@@ -76,6 +76,19 @@ class LiveSiteSmokeTests(unittest.TestCase):
         self.assertTrue(local_reference_errors(
             "/", html.replace("nearby-hero.webp", "lost.webp"), expected))
 
+    def test_owner_file_is_checked_as_an_exact_static_asset(self):
+        from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
+        with tempfile.TemporaryDirectory() as t:
+            docs = Path(t) / "docs"
+            docs.mkdir()
+            content = SEARCH_CONSOLE_CONTENT.encode("utf-8")
+            (docs / SEARCH_CONSOLE_FILE).write_bytes(content)
+            expected = {SEARCH_CONSOLE_FILE}
+            self.assertEqual(check(SEARCH_CONSOLE_FILE, t, expected,
+                                   lambda _: (content, {"Content-Type": "text/html"})), [])
+            self.assertTrue(check(SEARCH_CONSOLE_FILE, t, expected,
+                                  lambda _: (b"<html>fallback</html>", {"Content-Type": "text/html"})))
+
     def test_response_content_types_and_byte_checks(self):
         with tempfile.TemporaryDirectory() as t:
             docs = Path(t) / "docs"

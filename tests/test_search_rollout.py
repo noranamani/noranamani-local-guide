@@ -6,7 +6,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from localguide.core import now_jst, parse_time
-from localguide.site import create_files, evergreen_nearby_indexable
+from localguide.site import create_files, evergreen_nearby_indexable, validate_site
+from localguide.core import GuideError
+from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
 from localguide.travel_guides import reviewed_guides, search_eligible, travel_filename
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +64,20 @@ class SearchRolloutTests(unittest.TestCase):
         self.assertNotIn(SITE + "/about.html", locations)
         self.assertEqual({u for u in locations if u.startswith(SITE + "/trip-") or u == SITE + "/travel.html"},
                          {SITE + "/" + n for n in eligible})
+
+    def test_owner_verification_is_an_exact_non_article_asset(self):
+        files, _ = create_files(ROOT, now_jst())
+        self.assertEqual(files[SEARCH_CONSOLE_FILE], SEARCH_CONSOLE_CONTENT)
+        self.assertNotIn(SEARCH_CONSOLE_FILE, files["sitemap.xml"])
+        self.assertNotIn(SEARCH_CONSOLE_FILE, files["index.html"])
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            for name, content in files.items():
+                (output / name).write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+            validate_site(output, SITE)
+            (output / SEARCH_CONSOLE_FILE).write_text("wrong verification", encoding="utf-8")
+            with self.assertRaisesRegex(GuideError, "Search Console"):
+                validate_site(output, SITE)
 
     def test_sister_sites_are_contextual_home_links_not_sitemap_entries(self):
         files, _ = create_files(ROOT, now_jst())

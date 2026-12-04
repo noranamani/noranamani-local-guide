@@ -5,12 +5,17 @@ import os
 from pathlib import Path
 
 from localguide.core import read_json
+from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT, verification_origin
 
 def preview_status(root):
     root = Path(root)
     manifest = read_json(root / "docs/.guide-manifest.json")
     sources = read_json(root / "config/sources.json")["sources"]
-    html_files = sorted(x for x in manifest["files"] if x.endswith(".html"))
+    site_url = read_json(root / "config/page_rules.json")["site_url"]
+    if SEARCH_CONSOLE_FILE in manifest["files"]:
+        if not verification_origin(site_url) or (root / "docs" / SEARCH_CONSOLE_FILE).read_bytes() != SEARCH_CONSOLE_CONTENT.encode("utf-8"):
+            raise ValueError("Search Console確認ファイルが不正です")
+    html_files = sorted(x for x in manifest["files"] if x.endswith(".html") and x != SEARCH_CONSOLE_FILE)
     searchable, private = [], []
     for name in html_files:
         content = (root / "docs" / name).read_text(encoding="utf-8")
@@ -20,7 +25,6 @@ def preview_status(root):
             private.append(name)
         else:
             raise ValueError("想定外の検索エンジン設定が見つかりました")
-    site_url = read_json(root / "config/page_rules.json")["site_url"]
     if not site_url and searchable:
         raise ValueError("site_urlが未設定なのに検索対象となるページがあります")
     return {
