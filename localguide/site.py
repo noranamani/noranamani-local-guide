@@ -970,6 +970,16 @@ def create_files(root, now):
         content += ('<section class="notice"><h2>掲載準備中です</h2>'
                     '<p>現在、公開できる確認済みの情報はありません。'
                     '情報源の利用条件と掲載内容を確認してから掲載します。</p></section>')
+    content += ('<section class="home-section" aria-labelledby="related-sites-title">'
+                '<div class="home-section__heading"><div>'
+                '<h2 id="related-sites-title">おでかけの準備と楽しみ方</h2>'
+                '<p>同じ運営者の無料情報サイトも、週末のおでかけにお役立てください。</p>'
+                '</div></div><div class="cards">'
+                '<article class="card"><h3><a href="https://harima-gacha-navi.pages.dev/">播磨ガチャ入荷ナビ</a></h3>'
+                '<p>おでかけ先の近くでガチャ店舗の公式情報をチェック。入荷・在庫は各店舗の公式案内をご確認ください。</p></article>'
+                '<article class="card"><h3><a href="https://noranamani-gadget-deals.pages.dev/">ガジェット比較サイト</a></h3>'
+                '<p>旅行や車移動に使う充電器・車載スマホホルダーなどの価格比較と、無料の通信費診断。</p></article>'
+                '</div></section>')
     content += ('<section class="home-trust" aria-label="掲載情報について">'
                 '<div class="home-trust__item"><strong>公式情報へのリンク</strong>'
                 '<p>現地に行く前に、施設や主催者の最新案内を確認できます。</p></div>'
