@@ -19,13 +19,37 @@ GA4_TAG = """<!-- Google tag (gtag.js) -->
   script.async = true;
   script.src = "https://www.googletagmanager.com/gtag/js?id=G-MZ1SH2N3JH";
   document.head.appendChild(script);
+  document.addEventListener("click", function (event) {
+    if (event.isTrusted === false || event.defaultPrevented) return;
+    try {
+      var link = event.target && event.target.closest && event.target.closest("a[href]");
+      if (!link) return;
+      var url = new URL(link.href, location.origin);
+      if (url.origin === location.origin &&
+          (url.pathname === "/travel-budget" || url.pathname === "/travel-budget.html")) {
+        window.gtag("event", "travel_budget_open");
+        return;
+      }
+      if (url.origin !== "https://hb.afl.rakuten.co.jp" ||
+          !url.pathname.startsWith("/hgc/") || !link.relList.contains("sponsored") ||
+          !link.closest(".travel-booking-reference")) return;
+      window.gtag("event", "affiliate_click", {
+        item_category: "travel_lodging",
+        link_placement: link.querySelector("img") ? "travel_lodging:image" : "travel_lodging:text"
+      });
+    } catch (ignored) {
+      // Never interfere with the visitor's navigation.
+    }
+  }, {passive:true});
 }());
 </script>
 """
 GA4_PRIVACY = (
     '<h3>Google Analyticsによるアクセス解析</h3>'
     '<p>当サイトはサイト改善のためGoogle Analytics 4を利用し、ページ閲覧、流入元、'
-    '外部リンクのクリックなどの利用状況を把握します。Cookie等を使用し、ページURL・'
+    '外部リンクのクリックなどの利用状況を把握します。旅行の広告クリックと費用計算ページへの移動も計測します。'
+    'これらの独自イベントに広告URL全文・計算入力値・予約内容は含めません。'
+    'Cookie等を使用し、ページURL・'
     '閲覧情報・端末やブラウザに関する情報等がGoogleへ送信されます。'
     '広告向けGoogleシグナルと広告のパーソナライズは無効に設定しています。'
     '旅行費用計算ツールのページにはGoogle Analyticsタグを設置せず、'
