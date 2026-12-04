@@ -89,6 +89,23 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         self.assertIn("1,020円", guide_body(selected["naruto-tokushima-family-one-night"]))
         self.assertIn("4,720円", guide_body(selected["naruto-tokushima-family-one-night"]))
 
+    def test_day_trip_guides_have_correct_duration_and_no_lodging_ads(self):
+        for key, amount in {"himeji-tegara-family-day-trip": "1,600円", "akashi-science-park-family-day-trip": "1,400円"}.items():
+            guide = next(g for g in self.current_data["items"] if g["id"] == key)
+            self.assertEqual(len(guide["days"]), 1)
+            self.assertEqual(len(guide["days"][0]["stops"]), 3)
+            self.assertTrue(search_eligible(guide, parse_time(guide["last_reviewed_at"])))
+            self.assertEqual(guide["trip_basis"], "proposed")
+            self.assertNotIn("affiliate", guide)
+            body = guide_body(guide)
+            self.assertIn("日帰りの回り方案", body)
+            self.assertIn("日帰りの費用を抑えるポイント", body)
+            self.assertNotIn("2日間の回り方案", body)
+            self.assertNotIn('id="day-2"', body)
+            self.assertNotIn("宿泊・楽天トラベルの比較は準備中", body)
+            self.assertNotIn("hb.afl.rakuten.co.jp", body)
+            self.assertIn(amount, body)
+
     def test_preview_content_has_unmodified_rakuten_link_with_prominent_pr_notice(self):
         self.assertEqual(travel_filename(self.guide), "trip-awaji-family-one-night.html")
         self.assertFalse(search_eligible(self.guide, NOW))

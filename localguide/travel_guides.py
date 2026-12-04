@@ -174,7 +174,9 @@ def guide_card(guide, compact=False):
     notice = ("実際の家族旅行をもとにした訪問ルートです。宿泊施設への広告・PRリンクがあります。"
               if is_actual and promo
               else "公式施設情報をもとに作成。個別宿泊施設の比較は準備中で、記事には広告・PRリンクを含みます。"
-              if promo else "公式施設情報をもとに作成。宿泊先を選ぶ条件を紹介。予約広告は掲載していません。"
+              if promo else "公式施設情報をもとに作成した日帰りプランです。"
+              if len(guide["days"]) == 1
+              else "公式施設情報をもとに作成。宿泊先を選ぶ条件を紹介。予約広告は掲載していません。"
               if guide["review_status"] == "approved"
               else "公式施設情報をもとに作成。宿泊比較・広告リンクは準備中です。")
     # Card-only copy derived from each existing article, not a change to article data.
@@ -196,6 +198,10 @@ def guide_card(guide, compact=False):
             "渦潮と科学体験を組み合わせ、家族の入場料を節約するプラン。"
         ),
     }
+    presets.update({
+        "himeji-tegara-family-day-trip": ("姫路の日帰り節約旅", "姫路・手柄山", "動物園・温室・無料展示室。通常入場料例1,600円。"),
+        "akashi-science-park-family-day-trip": ("明石の日帰り節約旅", "明石の町歩き", "天文科学館、公園と商店街。通常観覧料例1,400円。"),
+    })
     label, scenic_label, short_summary = presets.get(
         guide["id"], (guide["title"], "家族旅行", guide["summary"])
     )
@@ -229,6 +235,7 @@ def guide_body(guide):
     affiliate_markup = approved_affiliate_html(guide)
     is_actual = guide.get("trip_basis") == "actual_trip"
     picttext = (guide.get("affiliate") or {}).get("type") == "manually_generated_picttext_html"
+    day_trip = len(guide["days"]) == 1
     status = ("2026年の家族旅行で訪れた順番をもとにした記録です。最新の営業時間・料金は各公式案内をご確認ください。"
               if is_actual
               else "公開前確認中のモデルコースです。個別宿泊施設の料金・定員は未確認です。"
@@ -260,7 +267,9 @@ def guide_body(guide):
              + ('<a href="travel-budget.html#' + example_anchor(guide["id"]) +
                 '">記事の入場料例から計算 →</a>' if example_anchor(guide["id"]) else '')
              + ('<a href="#lodging-info">宿泊・予約情報（広告・PRあり） →</a>'
-                if affiliate_markup else '<a href="#lodging-info">宿泊情報を見る →</a>')
+                if affiliate_markup else
+                '<a href="#lodging-info">日帰りの費用を抑えるポイント →</a>'
+                if day_trip else '<a href="#lodging-info">宿泊情報を見る →</a>')
              + '</nav>')
     parts = [
         '<nav class="breadcrumbs" aria-label="現在位置">'
@@ -275,7 +284,10 @@ def guide_body(guide):
         '<p>' + escape(guide["summary"]) + '</p>',
         '<p class="muted">' + escape(guide["origin"]) + '</p></section>',
         '<section class="notice"><h2>掲載状況</h2><p>' + escape(status) + '</p></section>',
-        '<h2>' + ("1泊2日の訪問ルート" if is_actual else "2日間の回り方案") + '</h2>',
+        '<h2>' + ("日帰りの訪問ルート" if is_actual and day_trip
+                  else f"{len(guide['days'])-1}泊{len(guide['days'])}日の訪問ルート" if is_actual
+                  else "日帰りの回り方案" if day_trip
+                  else f"{len(guide['days'])}日間の回り方案") + '</h2>',
         ('<p>以下は実際の訪問順です。営業時間・移動時間・宿泊条件は現在と異なるため、'
          '同じ旅程を組む場合は公式情報を確認し、無理のない日程に調整してください。</p>'
          if is_actual else
@@ -330,11 +342,12 @@ def guide_body(guide):
     else:
         parts.extend([
             '<section class="notice" id="lodging-info"><h2>' +
-            ('宿泊先を選ぶポイント' if guide["review_status"] == "approved"
+            ('日帰りの費用を抑えるポイント' if day_trip
+             else '宿泊先を選ぶポイント' if guide["review_status"] == "approved"
              else '宿泊・楽天トラベルの比較は準備中') + '</h2>',
             '<p>' + escape(guide["lodging_note"]) + '</p></section>',
         ])
-    parts.append('<section><h2>家族旅行の予約前チェック</h2><ul>')
+    parts.append('<section><h2>' + ('日帰りの出発前チェック' if day_trip else '家族旅行の予約前チェック') + '</h2><ul>')
     for note in guide["planning_notes"]:
         parts.append('<li>' + escape(note) + '</li>')
     parts.extend([

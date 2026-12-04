@@ -1010,7 +1010,7 @@ def create_files(root, now):
                     '<p>入場料や障害者手帳等の割引は施設ごとに異なります。対象者・同伴者・必要な証明書を必ず公式窓口でご確認ください。</p>'
                     '<p class="muted">各旅行記事の宿泊リンクには広告・PRを含む場合があります。実際の訪問記録とモデルコースは区別して掲載しています。</p>'
                     '</section>')
-        add("travel.html", "加古川発・家族旅行プラン", "加古川から車で行ける1泊2日旅行のモデルコースと、宿泊予約前に確認したい条件のまとめです。", listing, travel_indexable)
+        add("travel.html", "加古川発・家族旅行プラン", "加古川から車で行ける日帰り・1泊2日の家族旅行モデルコースと、入場料・宿泊費を抑える工夫のまとめです。", listing, travel_indexable)
         for guide in travel_guides:
             add(travel_filename(guide), guide["title"], guide["summary"], guide_body(guide),
                 search_eligible(guide, now), heading_in_body=True)

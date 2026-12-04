@@ -144,7 +144,9 @@ Object.assign(fields,{
 const get=id=>fields[id];
 for(const [id,counts,tickets] of [
   ['okayama-kurashiki-family-one-night',[2,0,2,2,0],1900],
-  ['naruto-tokushima-family-one-night',[2,1,1,2,0],4720]
+  ['naruto-tokushima-family-one-night',[2,1,1,2,0],4720],
+  ['himeji-tegara-family-day-trip',[2,0,2,2,0],1600],
+  ['akashi-science-park-family-day-trip',[2,1,1,2,0],1400]
 ]){
   assert.equal(apply(id,get),true);
   assert.deepEqual(keys.map(k=>Number(get('budget-count-'+k).value)),counts);

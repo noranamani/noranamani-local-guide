@@ -33,6 +33,18 @@ TRIP_EXAMPLES = {
         "tickets": 4720,
         "conditions": "渦の道・エディ共通券、通常の土日の博物館常設展、あすたむらんど無料入園のみ。",
     },
+    "himeji-tegara-family-day-trip": {
+        "label": "姫路・手柄山の日帰り旅", "reviewed_on": "2026-12-04",
+        "people_label": "大人2人・中学生2人・小学生2人（6歳以上）",
+        "counts": [2, 0, 2, 2, 0], "tickets": 1600,
+        "conditions": "動物園・温室植物園の通常料金、モノレール展示室の無料入館。特別な免除なし。",
+    },
+    "akashi-science-park-family-day-trip": {
+        "label": "明石の日帰り旅", "reviewed_on": "2026-12-04",
+        "people_label": "大人2人・高校生1人・中学生1人・小学生2人",
+        "counts": [2, 1, 1, 2, 0], "tickets": 1400,
+        "conditions": "天文科学館の通常観覧料、明石公園・商店街の散策のみ。",
+    },
 }
 
 
