@@ -119,6 +119,15 @@ BUDGET_STYLE = """
 .budget-example h3 { margin: 0 0 .4rem; }
 .budget-example a { display: inline-block; margin-top: .4rem; }
 .budget-example:target { outline: 2px solid #789a88; outline-offset: 4px; }
+.budget-compare { margin-top: 1.5rem; scroll-margin-top: 1rem; }
+.budget-compare-scroll { overflow-x: auto; }
+.budget-compare table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.budget-compare th, .budget-compare td { padding: .55rem .35rem; border-bottom: 1px solid #d8e6db; text-align: right; font-variant-numeric: tabular-nums; }
+.budget-compare th:first-child { text-align: left; }
+.budget-compare .budget-total-row { background: #f0f7f0; font-weight: 800; }
+.budget-compare-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; }
+.budget-compare-actions button { flex: 1 1 9rem; }
+.budget-compare-status { overflow-wrap: anywhere; }
 #budget-example-status:empty { margin: 0; }
 .budget-related h2 { margin-top: 0; }
 @media (max-width: 770px) {
@@ -233,9 +242,29 @@ BUDGET_JS = r"""
     };
   }
 
+  // Explicit snapshots, kept only in this page's JS memory. No persistence.
+  function snapshotEstimate(data) {
+    var result = calculateBudget(data);
+    return Object.assign({}, result, {counts: data.tiers.map(function (t) {
+      return Number(t.count);
+    })});
+  }
+
+  function compareEstimates(a, b) {
+    if (!a || !b) { return null; }
+    return {
+      delta: b.total - a.total,
+      perPersonDelta: b.perPerson - a.perPerson,
+      sameParty: a.counts.length === b.counts.length &&
+        a.counts.every(function (count, i) { return count === b.counts[i]; })
+    };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports.calculateBudget = calculateBudget;
     module.exports.applyExample = applyExample;
+    module.exports.snapshotEstimate = snapshotEstimate;
+    module.exports.compareEstimates = compareEstimates;
   }
   if (typeof document === "undefined") { return; }
 
@@ -313,6 +342,52 @@ BUDGET_JS = r"""
       status.textContent = error.message;
     }
   }
+  function initComparison() {
+    var panel = el("budget-compare");
+    if (!panel) { return; }
+    var saved = {a: null, b: null};
+    var metrics = ["people", "total", "perPerson", "fuel", "road", "transit",
+                   "stay", "food", "tickets", "other"];
+    function render() {
+      ["a", "b"].forEach(function (slot) {
+        metrics.forEach(function (key) {
+          var result = saved[slot];
+          el("budget-compare-" + slot + "-" + key).textContent = result
+            ? (key === "people" ? result.people + "人" : yen(result[key])) : "—";
+        });
+      });
+      var diff = compareEstimates(saved.a, saved.b);
+      var text = "2案を記録すると、合計額の差が表示されます。";
+      if (diff) {
+        text = diff.delta === 0 ? "入力済み費用の合計は同額です。"
+          : (diff.delta > 0 ? "A" : "B") + "の入力済み費用の合計が" +
+            yen(Math.abs(diff.delta)) + "少なくなっています。";
+        if (!diff.sameParty) { text += " 人数・年齢構成が異なるため、そのまま比較できません。"; }
+        text += " 未入力の費用は含まれません。旅行日・条件をそろえて比較してください。";
+      }
+      el("budget-compare-difference").textContent = text;
+    }
+    ["a", "b"].forEach(function (slot) {
+      el("budget-save-" + slot).addEventListener("click", function () {
+        var status = el("budget-compare-status");
+        try {
+          var result = snapshotEstimate(inputData());
+          saved[slot] = result;
+          render();
+          status.textContent = "現在の試算をプラン" + slot.toUpperCase() + "に記録しました。";
+        } catch (error) {
+          status.textContent = "記録できませんでした：" + error.message;
+        }
+      });
+    });
+    el("budget-compare-clear").addEventListener("click", function () {
+      saved = {a: null, b: null};
+      render();
+      el("budget-compare-status").textContent = "2案の記録を消去しました。";
+    });
+    render();
+  }
+
   function init() {
     var ticketToggle = el("budget-include-tickets");
     if (!ticketToggle) { return; }
@@ -345,6 +420,7 @@ BUDGET_JS = r"""
       if (exampleStatus) { exampleStatus.textContent = ""; }
       changed();
     });
+    initComparison();
     changed();
   }
   if (document.readyState === "loading") {
@@ -363,6 +439,33 @@ def _number_input(identifier, label, default="", *, step="1", placeholder="0"):
         f'<label class="budget-field" for="budget-{identifier}">{label}'
         f'<input id="budget-{identifier}" type="number" min="0" step="{step}"'
         f' placeholder="{placeholder}" inputmode="decimal"{value}></label>'
+    )
+
+
+def comparison_panel():
+    metrics = (
+        ("people", "人数"), ("total", "合計"), ("perPerson", "1人あたり"),
+        ("fuel", "ガソリン代"), ("road", "高速・駐車場"), ("transit", "その他交通"),
+        ("stay", "宿泊"), ("food", "食費"), ("tickets", "入場料"), ("other", "雑費"),
+    )
+    rows = "".join(
+        '<tr' + (' class="budget-total-row"' if key == "total" else '') + '>'
+        '<th scope="row">' + label + '</th>'
+        '<td id="budget-compare-a-' + key + '">—</td>'
+        '<td id="budget-compare-b-' + key + '">—</td></tr>'
+        for key, label in metrics
+    )
+    return (
+        '<section id="budget-compare" class="budget-panel budget-compare" aria-labelledby="budget-compare-title">'
+        '<h2 id="budget-compare-title">4. 旅行費用を2案で比較（任意）</h2>'
+        '<p>1案目を入力してAに記録し、2案目の内容を入力してBに記録すると費用を比較できます。'
+        '入力の初期化をしても比較用の記録は残ります。比較の記録はページを閉じると消え、端末への保存や送信は行いません。</p>'
+        '<div class="budget-compare-scroll"><table><caption>入力した費用だけの概算</caption>'
+        '<thead><tr><th scope="col">費用</th><th scope="col">プランA</th><th scope="col">プランB</th></tr></thead>'
+        '<tbody>' + rows + '</tbody></table></div>'
+        '<p id="budget-compare-difference" aria-live="polite">2案を記録すると差が表示されます。</p>'
+        '<p id="budget-compare-status" class="budget-compare-status" role="status"></p>'
+        '<button type="button" id="budget-compare-clear" class="budget-reset">比較の記録を消去</button></section>'
     )
 
 
@@ -442,9 +545,13 @@ def budget_body(travel_available=True, nearby_available=True, example_ids=()):
         '<dt class="budget-rule">目標予算との差</dt>'
         '<dd class="budget-rule" id="budget-target-result">—</dd>'
         '</dl><p id="budget-alert" class="budget-alert" role="status" aria-live="polite"></p>'
+        '<div class="budget-compare-actions">'
+        '<button type="button" id="budget-save-a" class="budget-reset">プランAに記録</button>'
+        '<button type="button" id="budget-save-b" class="budget-reset">プランBに記録</button></div>'
+        '<p><a href="#budget-compare">2案の比較を見る ↓</a></p>'
         '<p class="budget-muted">試算は予約・料金を保証しません。'
         '宿泊、年齢区分、割引の対象・証明方法は各施設の公式案内で最終確認してください。</p>'
-        '</aside></div>'
+        '</aside></div>' + comparison_panel()
         + ('<section class="notice budget-related"><h2>次は行き先を探す</h2>'
            + ('<p><a href="travel.html">家族旅行プランを見る</a>（旅行記事には広告・PRを含む場合があります）</p>'
               if travel_available else '')
