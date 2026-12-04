@@ -14,7 +14,7 @@ from .core import GuideError, active_occurrences, atomic_json, read_json, safe_u
 from .normalize import identifier
 from .page_places import qualified_places, sustained_listing
 from .validation import inspect_text, publishable, validate_data, validate_config
-from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection
+from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides
 from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
 from .nearby_guides import NEARBY_IMAGES, reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
@@ -927,7 +927,7 @@ def create_files(root, now):
                     '<p>実際に出かけた旅行記と、家族で楽しむモデルコースを紹介します。</p>'
                     '</div><a class="home-section__more" href="travel.html">旅行プラン一覧 →</a></div>'
                     '<div class="cards home-trip-cards">'
-                    + "".join(guide_card(g, compact=True) for g in travel_guides) + '</div></section>')
+                    + "".join(guide_card(g, compact=True) for g in home_travel_guides(travel_guides)) + '</div></section>')
     content += ('<section class="home-section"><div class="home-section__heading">'
                 '<div><span class="section-kicker">FREE TOOL</span>'
                 '<h2>旅行にかかる費用を計算</h2>'

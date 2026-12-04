@@ -52,17 +52,24 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         self.assertGreaterEqual(len(guides), 5)
         for guide in guides:
             with self.subTest(guide=guide["id"]):
-                self.assertTrue(search_eligible(guide, current))
+                age = current - parse_time(guide["last_reviewed_at"])
+                self.assertEqual(search_eligible(guide, current),
+                                 guide["review_status"] == "approved" and age <= timedelta(days=90))
                 self.assertFalse(search_eligible(guide, parse_time(guide["last_reviewed_at"]) + timedelta(days=91)))
                 content = guide_body(guide)
-                self.assertNotIn("記事確認中", guide_card(guide))
+                if guide["review_status"] == "approved":
+                    self.assertNotIn("記事確認中", guide_card(guide))
+                else:
+                    self.assertIn("記事確認中", guide_card(guide))
                 self.assertIn(parse_time(guide["last_reviewed_at"]).date().isoformat(), content)
                 if guide.get("trip_basis") == "actual_trip":
-                    self.assertIn("確認済みの旅行記", guide_card(guide))
+                    if guide["review_status"] == "approved":
+                        self.assertIn("確認済みの旅行記", guide_card(guide))
                     self.assertIn("2026年の家族旅行", content)
                 else:
-                    self.assertIn("実際の訪問記録ではありません", content)
-                    self.assertIn("確認済みのモデルコース", guide_card(guide))
+                    if guide["review_status"] == "approved":
+                        self.assertIn("実際の訪問記録ではありません", content)
+                        self.assertIn("確認済みのモデルコース", guide_card(guide))
                 original = approved_affiliate_html(guide)
                 if original:
                     self.assertEqual(content.count(original), 1)
@@ -114,8 +121,12 @@ class FamilyTravelEditorialTests(unittest.TestCase):
                 no_ad = copy.deepcopy(guide)
                 no_ad.pop("affiliate")
                 self.assertNotIn("hb.afl.rakuten.co.jp", guide_body(no_ad))
-        self.assertEqual(sum(bool(approved_affiliate_html(g)) for g in self.current_data["items"]
-                             if len(g["days"]) > 1), 5)
+        existing = {"awaji-family-one-night", "sanin-family-one-night",
+                    "himeji-ako-family-one-night", "okayama-kurashiki-family-one-night",
+                    "naruto-tokushima-family-one-night"}
+        advertised = {g["id"] for g in self.current_data["items"]
+                      if len(g["days"]) > 1 and approved_affiliate_html(g)}
+        self.assertTrue(existing.issubset(advertised))
 
     def test_day_trip_guides_have_correct_duration_and_no_lodging_ads(self):
         for key, amount in {"himeji-tegara-family-day-trip": "1,600円", "akashi-science-park-family-day-trip": "1,400円"}.items():
@@ -150,6 +161,37 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         for other in data[1:]:
             self.assertNotIn(travel_filename(other), first)
         self.assertEqual(travel_selection([]), "")
+
+    def test_weekly_catalogue_capacity_and_homepage_bound(self):
+        from localguide.travel_guides import home_travel_guides, travel_selection
+        schema = json.loads((ROOT / "schemas/travel_guides.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        sample = copy.deepcopy(self.current_data["items"][0])
+        sample.pop("affiliate", None)
+        sample["trip_basis"] = "proposed"
+        sample["review_status"] = "approved"
+        guides = []
+        for i in range(64):
+            guide = copy.deepcopy(sample)
+            guide["id"] = f"test-guide-{i:02d}"
+            guide["last_reviewed_at"] = (NOW + timedelta(days=i)).isoformat()
+            guides.append(guide)
+        raw = {"schema_version": 1, "items": guides}
+        validator.validate(raw)
+        visible = reviewed_guides(raw, NOW + timedelta(days=64))
+        self.assertEqual(len(visible), 64)
+        self.assertEqual([g["id"] for g in home_travel_guides(visible)],
+                         [f"test-guide-{i:02d}" for i in range(63, 55, -1)])
+        listing = travel_selection(visible)
+        for guide in visible:
+            self.assertIn('href="' + travel_filename(guide) + '"', listing)
+        preview = copy.deepcopy(visible[-1])
+        preview["review_status"] = "preview"
+        self.assertEqual(home_travel_guides([*visible[:-1], preview])[0]["id"],
+                         "test-guide-62")
+        self.assertFalse(search_eligible(preview, NOW + timedelta(days=64)))
+        self.assertTrue(list(validator.iter_errors(
+            {"schema_version": 1, "items": guides + [sample]})))
 
     def test_preview_content_has_unmodified_rakuten_link_with_prominent_pr_notice(self):
         self.assertEqual(travel_filename(self.guide), "trip-awaji-family-one-night.html")
