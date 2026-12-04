@@ -524,7 +524,9 @@ class SiteTests(Workspace):
         self.assertIn('href="about.html" aria-current="page"', about)
         self.assertIn('href="#main-content"', about)
         self.assertNotIn("mailto:", about)
-        self.assertFalse(any(f"<{tag}" in about for tag in ("form", "script", "iframe")))
+        from localguide.analytics import without_approved_analytics
+        about_without_tag = without_approved_analytics(about, read_json(self.root / "config/page_rules.json")["site_url"], "about.html")
+        self.assertFalse(any(f"<{tag}" in about_without_tag for tag in ("form", "script", "iframe")))
         self.assertEqual(validate_site(self.root / "docs"), manifest)
 
     def test_about_does_not_add_indexable_policy_or_tracking(self):
@@ -548,9 +550,11 @@ class SiteTests(Workspace):
             self.assertIn(explanation, about)
         self.assertIn('href="https://www.cloudflare.com/privacypolicy/"', about)
         self.assertIn('href="https://privacy.rakuten.co.jp/"', about)
+        from localguide.analytics import without_approved_analytics
+        about_without_tag = without_approved_analytics(about, read_json(self.root / "config/page_rules.json")["site_url"], "about.html")
         for manual_embed in ("<script", "<iframe", "<form", "<input", "<img",
                              "cloudflareinsights.com", "cdn-cgi/rum"):
-            self.assertNotIn(manual_embed, about.lower())
+            self.assertNotIn(manual_embed, about_without_tag.lower())
         validate_site(self.root / "docs")
 
     def test_nonempty_generation_provenance_and_unknown_price(self):

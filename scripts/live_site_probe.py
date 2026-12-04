@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 
 from localguide.core import read_json
 from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
+from localguide.analytics import GA4_TAG, GA4_ID
 
 BASE = "https://harima-yorimichi.pages.dev"
 LIMIT_BYTES = 2 * 1024 * 1024
@@ -163,6 +164,15 @@ def check(name, root, expected, loader=fetch):
             return ["生成物のmetaが不正: " + name]
         errors = evaluate(route, html, headers, local_robots[0],
                           local_canonicals[0] if local_canonicals else None) + local_reference_errors(route, html, expected)
+        # Check actual HTML without loading the external script or sending events.
+        if html.count(GA4_TAG) != local_html.count(GA4_TAG) or (
+                GA4_TAG not in local_html and ("googletagmanager.com/gtag/js" in html or GA4_ID in html)):
+            errors.append("GA4タグが生成物と一致しません: " + name)
+        if GA4_TAG in local_html and ("googletagmanager.com/gtag/js" not in html or
+                                    html.count("googletagmanager.com/gtag/js") != 1):
+            errors.append("GA4タグが欠落・重複: " + name)
+        if name == "about.html" and GA4_TAG in local_html and "Google Analyticsオプトアウトアドオン" not in html:
+            errors.append("GA4プライバシー説明が不足: " + name)
         # The original owner-issued anchors must survive the production build.
         # Compare markup without following or loading any advertising link.
         if name.startswith("trip-"):

@@ -49,7 +49,9 @@ class EventCandidateResearchTests(unittest.TestCase):
         self.assertNotIn("横手の雪まつりin姫路城", guide)
         self.assertNotIn("event-candidate-urls-20261027.txt", guide)
         self.assertIn('content="noindex,follow"', guide)
-        self.assertNotIn("<script", guide)
+        from localguide.analytics import without_approved_analytics
+        self.assertNotIn("<script", without_approved_analytics(
+            guide, "https://harima-yorimichi.pages.dev", "official-events.html"))
 
 
 if __name__ == "__main__":
