@@ -45,16 +45,16 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         self.assertEqual(len(set(urls)), 3)
 
     def test_reviewed_articles_are_eligible_and_preserve_original_affiliate_html(self):
-        current = parse_time("2026-12-04T15:01:00+09:00")
+        current = max(parse_time(g["last_reviewed_at"]) for g in self.current_data["items"])
         guides = reviewed_guides(self.current_data, current)
         self.assertEqual(len(guides), 3)
         for guide in guides:
             with self.subTest(guide=guide["id"]):
                 self.assertTrue(search_eligible(guide, current))
-                self.assertFalse(search_eligible(guide, current + timedelta(days=91)))
+                self.assertFalse(search_eligible(guide, parse_time(guide["last_reviewed_at"]) + timedelta(days=91)))
                 content = guide_body(guide)
                 self.assertNotIn("記事確認中", guide_card(guide))
-                self.assertIn("2026-12-04", content)
+                self.assertIn(parse_time(guide["last_reviewed_at"]).date().isoformat(), content)
                 if guide.get("trip_basis") == "actual_trip":
                     self.assertIn("確認済みの旅行記", guide_card(guide))
                     self.assertIn("2026年の家族旅行", content)

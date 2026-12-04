@@ -40,6 +40,16 @@ class NearbyGuideTests(unittest.TestCase):
         for name in ("events", "offers", "store_news"):
             atomic_json(self.root / f"data/{name}.json", {"schema_version": 1, "items": []})
         atomic_json(self.root / "data/source_state.json", {"schema_version": 1, "sources": {}})
+        # Keep the original travel previews available to this historical
+        # homepage layout test, irrespective of later editorial review dates.
+        travel = read_json(self.root / "data/travel_guides.json")
+        dates = {"awaji-family-one-night": "2026-10-16T10:00:00+09:00",
+                 "sanin-family-one-night": "2026-10-16T10:30:00+09:00",
+                 "himeji-ako-family-one-night": "2026-11-16T10:55:00+09:00"}
+        for guide in travel["items"]:
+            guide["review_status"] = "preview"
+            guide["last_reviewed_at"] = dates[guide["id"]]
+        atomic_json(self.root / "data/travel_guides.json", travel)
         atomic_json(self.root / "data/places.json", {"schema_version": 1, "items": [{
             "place_id": "nearby-test-place", "name": "テスト専用の架空施設",
             "municipality": "明石市", "address": None,
