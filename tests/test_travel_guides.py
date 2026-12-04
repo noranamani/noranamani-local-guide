@@ -106,6 +106,23 @@ class FamilyTravelEditorialTests(unittest.TestCase):
             self.assertNotIn("hb.afl.rakuten.co.jp", body)
             self.assertIn(amount, body)
 
+    def test_travel_selection_uses_only_visible_articles(self):
+        from localguide.travel_guides import travel_selection
+        data = self.current_data["items"]
+        page = travel_selection(data)
+        self.assertIn('id="travel-day"', page)
+        self.assertIn('id="travel-overnight"', page)
+        self.assertIn("季節・天候から選ぶ", page)
+        self.assertIn("現在の開花・開催・営業を保証するものではありません", page)
+        for guide in data:
+            self.assertIn('href="' + travel_filename(guide) + '"', page)
+        first = travel_selection([data[0]])
+        self.assertIn('id="travel-overnight"', first)
+        self.assertNotIn('id="travel-day"', first)
+        for other in data[1:]:
+            self.assertNotIn(travel_filename(other), first)
+        self.assertEqual(travel_selection([]), "")
+
     def test_preview_content_has_unmodified_rakuten_link_with_prominent_pr_notice(self):
         self.assertEqual(travel_filename(self.guide), "trip-awaji-family-one-night.html")
         self.assertFalse(search_eligible(self.guide, NOW))

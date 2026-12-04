@@ -14,7 +14,7 @@ from .core import GuideError, active_occurrences, atomic_json, read_json, safe_u
 from .normalize import identifier
 from .page_places import qualified_places, sustained_listing
 from .validation import inspect_text, publishable, validate_data, validate_config
-from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible
+from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection
 from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
 from .nearby_guides import NEARBY_IMAGES, reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
@@ -1001,8 +1001,7 @@ def create_files(root, now):
                    '<p class="listing-lead__disclaimer">営業時間・料金・宿泊条件は、'
                    '必ず各施設の公式サイトでご確認ください。</p></section>'
                    '<p><a class="action-link action-link--secondary" href="travel-budget.html">旅行費用・割引を無料で計算する →</a></p>'
-                   '<div class="cards trip-list-grid">' +
-                   "".join(guide_card(g) for g in travel_guides) + '</div>'
+                   + travel_selection(travel_guides) +
                     '<section class="notice" aria-label="家族旅行の宿選びチェック">'
                     '<h2>家族4〜6人の宿泊先を比べるとき</h2>'
                     '<p>宿泊検索では大人と子どもの人数・年齢、寝具・食事の区分、部屋数を同じ条件にそろえ、予約確定前の合計金額を比較してください。</p>'

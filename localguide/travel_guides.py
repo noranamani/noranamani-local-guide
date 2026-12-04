@@ -361,3 +361,48 @@ def guide_body(guide):
     ])
     parts.append('<p class="article-back"><a href="travel.html">← 家族旅行の一覧に戻る</a></p>')
     return "".join(parts)
+
+
+def travel_selection(visible):
+    """Editorial navigation using only the articles present in this build.
+
+    Seasonal suggestions are planning ideas, not real-time event or bloom claims.
+    """
+    day = [g for g in visible if len(g["days"]) == 1]
+    overnight = [g for g in visible if len(g["days"]) > 1]
+    available = {g["id"]: g for g in visible}
+    groups = (("travel-day", "日帰りのおでかけ", day),
+              ("travel-overnight", "宿泊する家族旅行", overnight))
+    jump = "".join('<a href="#' + key + '">' + title + '（' + str(len(items)) +
+                   '件） →</a>' for key, title, items in groups if items)
+    sections = ['<nav class="article-jump" aria-label="日程から旅行を選ぶ">' + jump +
+                '</nav>'] if jump else []
+    ideas = (
+        ("春・秋の散策", "花や紅葉の見頃を公式案内で確認し、公園・庭園と屋内施設を組み合わせます。",
+         (("awaji-family-one-night", "淡路島の公園と花畑"),
+          ("okayama-kurashiki-family-one-night", "岡山・倉敷の町歩き"))),
+        ("夏のおでかけ", "暑い時間は屋内の見学を中心にし、外ではこまめに休憩・水分補給します。",
+         (("akashi-science-park-family-day-trip", "明石の天文科学館"),
+          ("naruto-tokushima-family-one-night", "鳴門・徳島の科学体験"))),
+        ("冬・雨の日", "屋内の温室・展示室を優先し、荒天・休館・年末年始の営業状況を確認します。",
+         (("himeji-tegara-family-day-trip", "姫路の温室とモノレール展示"),
+          ("akashi-science-park-family-day-trip", "明石の天文科学館"))),
+    )
+    seasonal = []
+    for title, description, links in ideas:
+        selected = ['<a href="' + travel_filename(available[key]) + '">' + escape(label) + '</a>'
+                    for key, label in links if key in available]
+        if selected:
+            seasonal.append('<li><strong>' + escape(title) + '</strong>：' + escape(description) +
+                            '<br>' + " ／ ".join(selected) + '</li>')
+    if seasonal:
+        sections.append('<section class="notice" aria-labelledby="travel-season-title">'
+                        '<h2 id="travel-season-title">季節・天候から選ぶ</h2>'
+                        '<p>訪問先を決めるための目安です。現在の開花・開催・営業を保証するものではありません。</p>'
+                        '<ul>' + "".join(seasonal) + '</ul></section>')
+    for key, title, items in groups:
+        if items:
+            sections.append('<section id="' + key + '" class="home-section"><h2>' + title +
+                            '（' + str(len(items)) + '件）</h2><div class="cards trip-list-grid">' +
+                            "".join(guide_card(g) for g in items) + '</div></section>')
+    return "".join(sections)
