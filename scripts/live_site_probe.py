@@ -161,8 +161,18 @@ def check(name, root, expected, loader=fetch):
         local_canonicals = CANONICAL_META.findall(local_html)
         if len(local_robots) != 1 or len(local_canonicals) > 1:
             return ["生成物のmetaが不正: " + name]
-        return evaluate(route, html, headers, local_robots[0],
-                        local_canonicals[0] if local_canonicals else None) + local_reference_errors(route, html, expected)
+        errors = evaluate(route, html, headers, local_robots[0],
+                          local_canonicals[0] if local_canonicals else None) + local_reference_errors(route, html, expected)
+        # The original owner-issued anchors must survive the production build.
+        # Compare markup without following or loading any advertising link.
+        if name.startswith("trip-"):
+            anchors = re.compile(r'<a href="https://hb\.afl\.rakuten\.co\.jp/hgc/[^"]+"[^>]*>.*?</a>', re.S)
+            local_ads, remote_ads = anchors.findall(local_html), anchors.findall(html)
+            if local_ads != remote_ads:
+                errors.append("楽天広告HTMLが生成物と一致しません: " + name)
+            if local_ads and ("広告・PR：この記事には" not in html or "成果報酬が発生する場合があります" not in html):
+                errors.append("広告表記が不足: " + name)
+        return errors
     if mime == "image/webp" and (data[:4] != b"RIFF" or data[8:12] != b"WEBP"):
         return ["WebPの形式が不正: " + name]
     local = (Path(root) / "docs" / name).read_bytes()

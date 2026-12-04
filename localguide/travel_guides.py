@@ -312,15 +312,21 @@ def guide_body(guide):
             ])
         parts.append('</div></section>')
     if affiliate_markup:
+        area = {
+            "https://travel.rakuten.co.jp/yado/hyogo/awaji.html": "淡路島エリア",
+            "https://travel.rakuten.co.jp/yado/hyogo/nannansei.html": "姫路・相生・赤穂エリア",
+            "https://travel.rakuten.co.jp/yado/okayama/": "岡山県",
+            "https://travel.rakuten.co.jp/yado/tokushima/tokushima.html": "徳島・鳴門エリア",
+        }.get(guide["affiliate"]["destination_url"], "対象地域")
         ad_heading = ("松江市宍道ふるさと森林公園の宿泊予約（広告・PR）"
-                      if picttext else "淡路島の宿泊施設を探す（広告・PR）")
+                      if picttext else f"{area.removesuffix('エリア')}の宿泊施設を探す（広告・PR）")
         ad_explanation = ("次の広告リンクは楽天トラベルの当該宿泊施設のページへ移動します。"
                           "空室・料金・定員・宿泊内容を保証するものではありません。"
                           if picttext else
-                          "次のリンクは楽天トラベルの淡路島エリア宿泊施設一覧へ移動します。"
+                          f"次のリンクは楽天トラベルの{area}宿泊施設一覧へ移動します。"
                           "特定の宿泊先の空室・料金・定員を保証するものではありません。")
         fallback_label = ("楽天トラベルで松江市宍道ふるさと森林公園を見る（通常リンク）"
-                          if picttext else "楽天トラベルの淡路島エリア宿泊施設一覧（通常リンク）")
+                          if picttext else f"楽天トラベルの{area}宿泊施設一覧（通常リンク）")
         fallback_notice = ("リンク先で最新の情報をご確認ください。"
                            if picttext else "この通常リンクにはアフィリエイト報酬は発生しません。")
         ad_markup = ('<div class="travel-booking-reference travel-booking-reference--picttext">'

@@ -159,7 +159,7 @@
           ]
         }
       ],
-      "lodging_note": "姫路・赤穂周辺の宿泊先は未選定です。家族全員の年齢と人数、部屋数、食事、駐車場、キャンセル条件をそろえて宿泊料金の合計を比較してください。この記事に予約広告は掲載していません。",
+      "lodging_note": "姫路・赤穂周辺の宿泊先は未選定です。家族全員の年齢と人数、部屋数、食事、駐車場、キャンセル条件をそろえて宿泊料金の合計を比較してください。下の広告は楽天トラベルの姫路・相生・赤穂エリアの宿泊施設一覧です。",
       "planning_notes": [
         "姫路城は段差や階段があるため、歩きやすい靴と余裕を持った行程を検討してください。所要時間や混雑は固定していません。",
         "障害者手帳等の割引は本人と同伴者の対象、確認書類、適用施設を公式窓口で事前に確認してください。",
@@ -167,7 +167,15 @@
         "赤穂海浜公園の駐車場・園内施設・体験料金と宿泊費は別です。金額はここでは見積もっていません。",
         "実訪問や宿泊予約を済ませた記録ではなく、公式情報をもとに作成したモデルコースの案です。",
         "姫路城と歴史博物館は姫路城周辺、海浜公園と海洋科学館・塩の国は赤穂海浜公園内・周辺にあるため、地域ごとにまとめて訪れる案です。城の階段と公園での歩行時間を見込んで、子どもの体力に合わせて立ち寄り先を調整してください。"
-      ]
+      ],
+      "affiliate": {
+        "provider": "rakuten_travel",
+        "type": "manually_generated_html",
+        "site_registered": true,
+        "registered_site_url": "https://harima-yorimichi.pages.dev/",
+        "destination_url": "https://travel.rakuten.co.jp/yado/hyogo/nannansei.html",
+        "source_html": "<a href=\"https://hb.afl.rakuten.co.jp/hgc/588985ea.8619e683.588985eb.c075811a/?pc=https%3A%2F%2Ftravel.rakuten.co.jp%2Fyado%2Fhyogo%2Fnannansei.html&link_type=text&ut=eyJwYWdlIjoidXJsIiwidHlwZSI6InRleHQiLCJjb2wiOjF9\" target=\"_blank\" rel=\"nofollow sponsored noopener\" style=\"word-wrap:break-word;\">https://travel.rakuten.co.jp/yado/hyogo/nannansei.html</a>"
+      }
     },
     {
       "id": "okayama-kurashiki-family-one-night",
@@ -209,14 +217,22 @@
           ]
         }
       ],
-      "lodging_note": "岡山市内で1泊して翌朝倉敷へ向かう案と、1日目の観光後に倉敷へ移動して宿泊する案を比較します。家族全員分の宿泊総額・駐車料・食事・寝具・部屋の定員を同じ条件で確認し、翌朝の移動を含む総額で選びます。宿は未選定で、この記事に予約広告は掲載していません。",
+      "lodging_note": "岡山市内で1泊して翌朝倉敷へ向かう案と、1日目の観光後に倉敷へ移動して宿泊する案を比較します。家族全員分の宿泊総額・駐車料・食事・寝具・部屋の定員を同じ条件で確認し、翌朝の移動を含む総額で選びます。宿は未選定で、下の広告は楽天トラベルの岡山県の宿泊施設一覧です。岡山市・倉敷市など希望の地域を選んで検索してください。",
       "planning_notes": [
         "入場料の試算（2026年12月4日確認）：大人2人と中学生以下の子ども2〜4人が、後楽園・岡山城の大人共通券800円と倉敷市立自然史博物館の常設展150円を利用する場合、合計は2×800円＋2×150円＝1,900円です。子どもの該当入場料は無料。高校生以上の子どもや特別展は別計算です。",
         "共通券は対象施設の特別展や休館日に販売されないことがあります。障がい者向けの免除条件、対象となる付添人、証明書は各施設の公式案内で確認し、利用できる割引と共通券のどちらが安いかを個別に比較してください。",
         "岡山市内では後楽園と岡山城をまとめ、倉敷では美観地区と博物館をまとめて回ると、観光のたびに車を動かす回数を減らせます。駐車場の最大料金、利用時間、車両制限、宿泊先での駐車料を事前に確認します。",
         "宿泊費は大部屋1室、和室やコテージ、2室の合計を比べます。子どもの年齢・寝具・食事・添い寝の条件を入力し、駐車料金とキャンセル条件も含めて比較してください。",
         "試算に高速道路代、ガソリン代、駐車料、宿泊費、食費、特別展・体験費は含まれません。旅行費用計算ツールに往復の実走行距離・燃費・旅行日の料金を入力してください。掲載料金は確認日時点の情報で、旅行日には公式案内を再確認してください。"
-      ]
+      ],
+      "affiliate": {
+        "provider": "rakuten_travel",
+        "type": "manually_generated_html",
+        "site_registered": true,
+        "registered_site_url": "https://harima-yorimichi.pages.dev/",
+        "destination_url": "https://travel.rakuten.co.jp/yado/okayama/",
+        "source_html": "<a href=\"https://hb.afl.rakuten.co.jp/hgc/588985ea.8619e683.588985eb.c075811a/?pc=https%3A%2F%2Ftravel.rakuten.co.jp%2Fyado%2Fokayama%2F&link_type=text&ut=eyJwYWdlIjoidXJsIiwidHlwZSI6InRleHQiLCJjb2wiOjF9\" target=\"_blank\" rel=\"nofollow sponsored noopener\" style=\"word-wrap:break-word;\">https://travel.rakuten.co.jp/yado/okayama/</a>"
+      }
     },
     {
       "id": "naruto-tokushima-family-one-night",
@@ -258,14 +274,22 @@
           ]
         }
       ],
-      "lodging_note": "初日の鳴門観光後に鳴門市内で泊まる案と徳島市内まで移動して泊まる案を比較します。家族全員が泊まれる部屋と2室利用を比べ、車の駐車料、朝食代、翌朝の移動も含めて総額で判断してください。宿は未選定で、この記事に予約広告は掲載していません。",
+      "lodging_note": "初日の鳴門観光後に鳴門市内で泊まる案と徳島市内まで移動して泊まる案を比較します。家族全員が泊まれる部屋と2室利用を比べ、車の駐車料、朝食代、翌朝の移動も含めて総額で判断してください。宿は未選定で、下の広告は楽天トラベルの徳島・鳴門エリアの宿泊施設一覧です。",
       "planning_notes": [
         "共通券の試算（2026年12月4日確認）：大人2人・中高生2人・小学生2人の6人なら、渦の道＋エディの共通券は900円×2＋660円×2＋400円×2＝3,920円。個別券の合計4,940円と比べて1,020円少なくなります。年齢区分、最新の券種、割引の併用条件は公式案内で確認してください。",
         "2日目が通常の土曜または日曜なら、徳島県立博物館の常設展は上の例で大人2人分800円、小・中・高校生は無料。あすたむらんどの無料入園と合わせた両日の入場料例は4,720円です。有料体験・企画展・駐車場や交通費などは含みません。祝日や特別な免除は別計算です。",
         "初日は潮見表に合わせて渦の道とエディの順番を入れ替えます。海峡では風の影響を受けやすいため、歩きやすい服装と休憩を考慮し、渦潮が必ず見られるとは想定しないでください。",
         "神戸淡路鳴門自動車道の通行料は区間、車種、ETC、旅行日で変わります。休日でも割引対象外の日があるため、往復の実際のICと旅行日を指定して公式料金を確認し、ガソリン代と一緒に費用計算ツールへ入力してください。",
         "障がい者向け割引の対象・介助者・証明書とセット券の併用は施設ごとに確認します。家族全員の入場料金を一律に割り引かず、該当する条件だけ反映してください。宿泊費・食費・高速代を含めた旅行総額は別途計算します。"
-      ]
+      ],
+      "affiliate": {
+        "provider": "rakuten_travel",
+        "type": "manually_generated_html",
+        "site_registered": true,
+        "registered_site_url": "https://harima-yorimichi.pages.dev/",
+        "destination_url": "https://travel.rakuten.co.jp/yado/tokushima/tokushima.html",
+        "source_html": "<a href=\"https://hb.afl.rakuten.co.jp/hgc/588985ea.8619e683.588985eb.c075811a/?pc=https%3A%2F%2Ftravel.rakuten.co.jp%2Fyado%2Ftokushima%2Ftokushima.html&link_type=text&ut=eyJwYWdlIjoidXJsIiwidHlwZSI6InRleHQiLCJjb2wiOjF9\" target=\"_blank\" rel=\"nofollow sponsored noopener\" style=\"word-wrap:break-word;\">https://travel.rakuten.co.jp/yado/tokushima/tokushima.html</a>"
+      }
     },
     {
       "id": "himeji-tegara-family-day-trip",
