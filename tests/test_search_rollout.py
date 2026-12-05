@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from localguide.core import now_jst, parse_time
-from localguide.site import create_files, evergreen_nearby_indexable, validate_site
+from localguide.site import canonical_url, create_files, evergreen_nearby_indexable, validate_site
 from localguide.core import GuideError
 from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
 from localguide.travel_guides import reviewed_guides, search_eligible, travel_filename
@@ -25,12 +25,12 @@ class SearchRolloutTests(unittest.TestCase):
         files, _ = create_files(ROOT, now)
         wanted = {
             "index.html": SITE + "/",
-            "travel-budget.html": SITE + "/travel-budget.html",
+            "travel-budget.html": SITE + "/travel-budget",
         }
         # Reviewed nearby sources can legitimately expire after 60 days.
         # Such a change should mean noindex, not a broken CI build.
         if 'name="robots" content="index,follow"' in files.get("nearby.html", ""):
-            wanted["nearby.html"] = SITE + "/nearby.html"
+            wanted["nearby.html"] = SITE + "/nearby"
         elif "nearby.html" in files:
             self.assertIn('name="robots" content="noindex,follow"', files["nearby.html"])
             self.assertNotIn('rel="canonical"', files["nearby.html"])
@@ -49,7 +49,7 @@ class SearchRolloutTests(unittest.TestCase):
                 with self.subTest(filename=filename):
                     if filename in eligible:
                         self.assertIn('name="robots" content="index,follow"', files[filename])
-                        self.assertIn(f'rel="canonical" href="{SITE}/{filename}"', files[filename])
+                        self.assertIn(f'rel="canonical" href="{SITE}/{filename[:-5]}"', files[filename])
                     else:
                         self.assertIn('name="robots" content="noindex,follow"', files[filename])
                         self.assertNotIn('rel="canonical"', files[filename])
@@ -61,9 +61,18 @@ class SearchRolloutTests(unittest.TestCase):
         locations = {item.text for item in sitemap.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
         self.assertTrue(set(wanted.values()) <= locations)
         self.assertNotIn(SITE + "/index.html", locations)
-        self.assertNotIn(SITE + "/about.html", locations)
-        self.assertEqual({u for u in locations if u.startswith(SITE + "/trip-") or u == SITE + "/travel.html"},
-                         {SITE + "/" + n for n in eligible})
+        self.assertNotIn(SITE + "/about", locations)
+        self.assertFalse(any(u.endswith(".html") for u in locations))
+        self.assertEqual({u for u in locations if u.startswith(SITE + "/trip-") or u == SITE + "/travel"},
+                         {SITE + "/" + n[:-5] for n in eligible})
+
+    def test_canonical_route_only_changes_confirmed_cloudflare_origin(self):
+        self.assertEqual(canonical_url(SITE, "index.html"), SITE + "/")
+        self.assertEqual(canonical_url(SITE + "/", "travel-budget.html"), SITE + "/travel-budget")
+        self.assertEqual(canonical_url(SITE, "sitemap.xml"), SITE + "/sitemap.xml")
+        self.assertEqual(canonical_url("https://example.com/local-guide", "travel.html"),
+                         "https://example.com/local-guide/travel.html")
+        self.assertEqual(canonical_url(None, "travel.html"), "")
 
     def test_owner_verification_is_an_exact_non_article_asset(self):
         files, _ = create_files(ROOT, now_jst())
