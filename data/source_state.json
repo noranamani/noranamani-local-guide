@@ -2,12 +2,12 @@
   "schema_version": 1,
   "sources": {
     "akashi_open_data": {
-      "attempt_day": "2026-12-05",
+      "attempt_day": "2026-12-06",
       "attempts": 1,
-      "last_attempt_at": "2026-12-05T01:58:36.635294+09:00",
+      "last_attempt_at": "2026-12-06T02:11:45.011077+09:00",
       "etag": "\"109e-65a4d527adb4c\"",
       "last_modified": "Mon, 31 Aug 2026 01:00:03 GMT",
-      "last_success_at": "2026-12-05T01:58:36.635294+09:00",
+      "last_success_at": "2026-12-06T02:11:45.011077+09:00",
       "last_error": null,
       "halted": false
     }
