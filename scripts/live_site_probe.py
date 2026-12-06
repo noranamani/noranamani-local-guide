@@ -118,7 +118,9 @@ def local_reference_errors(route, html, expected):
         if not url.path:
             continue
         path = urlsplit(urljoin(route, url.path)).path.lstrip("/") or "index.html"
-        if path not in expected:
+        # Pages serves extensionless routes for generated HTML files.
+        # Accept only a known HTML file, never an arbitrary missing asset.
+        if path not in expected and not (not Path(path).suffix and path + ".html" in expected):
             errors.append("配信対象外の内部リンク: " + path)
     return errors
 
