@@ -134,7 +134,7 @@ class NearbyGuideTests(unittest.TestCase):
         self.assertLess(home.index('id="family-trip"'), home.index('id="nearby-guide"'))
         self.assertLess(home.index('id="nearby-guide"'), home.index('id="local-spots"'))
         self.assertIn("sitemap.xml", files)
-        self.assertIn("/nearby.html", files["sitemap.xml"])
+        self.assertIn("/nearby</loc>", files["sitemap.xml"])
         self.assertEqual(files[".guide-manifest.json"].count('"events": 0'), 1)
 
     def test_future_verification_is_still_rejected(self):

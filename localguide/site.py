@@ -641,10 +641,16 @@ def date_label(value):
 
 
 def canonical_url(site_url, filename):
-    """Use the public origin for home, never duplicate /index.html in the sitemap."""
+    """Advertise the served canonical route; leave generated filenames intact."""
     if not site_url:
         return ""
-    return site_url.rstrip("/") + ("/" if filename == "index.html" else "/" + filename)
+    if filename == "index.html":
+        return site_url.rstrip("/") + "/"
+    # The confirmed Cloudflare Pages production origin redirects .html pages
+    # to extensionless routes. Match the existing public destination without
+    # changing file names, redirects, internal links or indexability.
+    route = filename[:-5] if verification_origin(site_url) and filename.endswith(".html") else filename
+    return site_url.rstrip("/") + "/" + route
 
 
 def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=60):
