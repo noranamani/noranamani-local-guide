@@ -76,6 +76,17 @@ class LiveSiteSmokeTests(unittest.TestCase):
         self.assertTrue(local_reference_errors(
             "/", html.replace("nearby-hero.webp", "lost.webp"), expected))
 
+    def test_cloudflare_clean_routes_resolve_only_known_html(self):
+        expected = {"index.html", "nearby.html", "travel-budget.html", "styles.css"}
+        html = ('<link rel="canonical" href="' + BASE + '/nearby">'
+                '<a href="/travel-budget?x=1#total">budget</a>'
+                '<a href="nearby.html">legacy</a>')
+        self.assertEqual(local_reference_errors("/nearby.html", html, expected), [])
+        for missing in ("missing", "styles", "nearby.css", "nearby/"):
+            with self.subTest(missing=missing):
+                self.assertTrue(local_reference_errors(
+                    "/", '<a href="/' + missing + '">bad</a>', expected))
+
     def test_owner_file_is_checked_as_an_exact_static_asset(self):
         from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
         with tempfile.TemporaryDirectory() as t:
