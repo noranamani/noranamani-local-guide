@@ -14,6 +14,7 @@ on:
       - 'data/nearby_spots.json'
       - 'data/nearby_facility_links.json'
       - 'localguide/site.py'
+      - 'localguide/travel_guides.py'
   schedule:
     # JST 20:37, after the regular and backup facility update windows.
     - cron: '37 11 * * *'

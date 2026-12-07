@@ -178,6 +178,11 @@ def check(name, root, expected, loader=fetch):
         # The original owner-issued anchors must survive the production build.
         # Compare markup without following or loading any advertising link.
         if name.startswith("trip-"):
+            # Compare the actual article's generated related-guide section.
+            # A successful HTTP response alone cannot prove this deployment.
+            related = re.compile(r'<section class="notice" aria-labelledby="related-travel-title">.*?</section>', re.S)
+            if related.findall(local_html) != related.findall(html):
+                errors.append("関連記事の公開内容が生成物と一致しません: " + name)
             anchors = re.compile(r'<a href="https://hb\.afl\.rakuten\.co\.jp/hgc/[^"]+"[^>]*>.*?</a>', re.S)
             local_ads, remote_ads = anchors.findall(local_html), anchors.findall(html)
             if local_ads != remote_ads:
