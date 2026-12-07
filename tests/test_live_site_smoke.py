@@ -87,6 +87,25 @@ class LiveSiteSmokeTests(unittest.TestCase):
                 self.assertTrue(local_reference_errors(
                     "/", '<a href="/' + missing + '">bad</a>', expected))
 
+    def test_trip_related_section_requires_matching_live_markup(self):
+        with tempfile.TemporaryDirectory() as t:
+            docs = Path(t) / "docs"
+            docs.mkdir()
+            name = "trip-example.html"
+            section = ('<section class="notice" aria-labelledby="related-travel-title">'
+                       '<h2 id="related-travel-title">ほかの家族旅行プランも比較する</h2>'
+                       '<ul><li><a href="trip-other.html">別の旅行</a></li></ul>'
+                       '<p><a href="travel-budget.html">旅行費用を2案で比較する</a></p></section>')
+            page = self.page("/trip-example.html").replace("</body>", section + "</body>")
+            (docs / name).write_text(page, encoding="utf-8")
+            expected = {name, "trip-other.html", "travel-budget.html"}
+            def inspect(html):
+                return check(name, t, expected, lambda _: (html.encode(), {"Content-Type": "text/html"}))
+            self.assertEqual(inspect(page), [])
+            for remote in (page.replace(section, ""), page.replace("別の旅行", "古い内容"),
+                           page.replace(section, section + section)):
+                self.assertTrue(any("関連記事の公開内容" in e for e in inspect(remote)))
+
     def test_owner_file_is_checked_as_an_exact_static_asset(self):
         from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
         with tempfile.TemporaryDirectory() as t:
