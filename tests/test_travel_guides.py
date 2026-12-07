@@ -162,6 +162,32 @@ class FamilyTravelEditorialTests(unittest.TestCase):
             self.assertNotIn(travel_filename(other), first)
         self.assertEqual(travel_selection([]), "")
 
+    def test_related_guides_are_bounded_current_and_exclude_self(self):
+        from localguide.travel_guides import related_travel_guides
+        now = max(parse_time(g["last_reviewed_at"]) for g in self.current_data["items"])
+        guides = reviewed_guides(self.current_data, now)
+        day_trip = next(g for g in guides if len(g["days"]) == 1)
+        related = related_travel_guides(day_trip, guides, now)
+        self.assertEqual(len(related), 3)
+        self.assertEqual(len(related[0]["days"]), 1)
+        self.assertNotIn(day_trip["id"], [g["id"] for g in related])
+        self.assertTrue(all(search_eligible(g, now) for g in related))
+        body = guide_body(day_trip, related)
+        self.assertIn('id="related-travel-title"', body)
+        self.assertIn('href="travel-budget.html">旅行費用を2案で比較する', body)
+        for other in related:
+            self.assertIn('href="' + travel_filename(other) + '"', body)
+        self.assertNotIn("hb.afl.rakuten.co.jp", body)
+        overnight = next(g for g in guides if approved_affiliate_html(g))
+        self.assertEqual(guide_body(overnight, related_travel_guides(overnight, guides, now)).count(
+            approved_affiliate_html(overnight)), 1)
+        preview = copy.deepcopy(related[0])
+        preview["review_status"] = "preview"
+        stale = copy.deepcopy(related[1])
+        stale["last_reviewed_at"] = (now - timedelta(days=91)).isoformat()
+        self.assertEqual(related_travel_guides(day_trip, [day_trip, preview, stale], now), [])
+        self.assertNotIn('id="related-travel-title"', guide_body(day_trip, []))
+
     def test_weekly_catalogue_capacity_and_homepage_bound(self):
         from localguide.travel_guides import home_travel_guides, travel_selection
         schema = json.loads((ROOT / "schemas/travel_guides.schema.json").read_text(encoding="utf-8"))

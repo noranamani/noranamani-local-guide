@@ -14,7 +14,7 @@ from .core import GuideError, active_occurrences, atomic_json, read_json, safe_u
 from .normalize import identifier
 from .page_places import qualified_places, sustained_listing
 from .validation import inspect_text, publishable, validate_data, validate_config
-from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides
+from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides, related_travel_guides
 from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
 from .nearby_guides import NEARBY_IMAGES, reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
@@ -1024,7 +1024,8 @@ def create_files(root, now):
                     '</section>')
         add("travel.html", "加古川発・家族旅行プラン", "加古川から車で行ける日帰り・1泊2日の家族旅行モデルコースと、入場料・宿泊費を抑える工夫のまとめです。", listing, travel_indexable)
         for guide in travel_guides:
-            add(travel_filename(guide), guide["title"], guide["summary"], guide_body(guide),
+            add(travel_filename(guide), guide["title"], guide["summary"],
+                guide_body(guide, related_travel_guides(guide, travel_guides, now)),
                 search_eligible(guide, now), heading_in_body=True)
     if nearby:
         nearby_reviewed_on = read_json(root / "data/nearby_spots.json")["reviewed_on"]
