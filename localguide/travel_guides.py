@@ -232,7 +232,15 @@ def guide_card(guide, compact=False):
             '</div></a></article>')
 
 
-def guide_body(guide):
+def related_travel_guides(guide, visible, now):
+    """Recommend only other fresh, editorially approved guides in this build."""
+    candidates = [g for g in recent_travel_guides(visible)
+                  if g["id"] != guide["id"] and search_eligible(g, now)]
+    # Prefer plans with a similar duration, then other useful alternatives.
+    return sorted(candidates, key=lambda g: len(g["days"]) != len(guide["days"]))[:3]
+
+
+def guide_body(guide, related=()):
     affiliate_markup = approved_affiliate_html(guide)
     is_actual = guide.get("trip_basis") == "actual_trip"
     picttext = (guide.get("affiliate") or {}).get("type") == "manually_generated_picttext_html"
@@ -366,6 +374,19 @@ def guide_body(guide):
          if is_actual else
          '。写真・レビュー・第三者記事本文は転載していません。</p>'),
     ])
+    if related:
+        links = []
+        for other in related:
+            kind = "実際の旅行記" if other.get("trip_basis") == "actual_trip" else "モデルコース"
+            duration = "日帰り" if len(other["days"]) == 1 else f"{len(other['days'])-1}泊{len(other['days'])}日"
+            links.append('<li><a href="' + escape(travel_filename(other), quote=True) + '">' +
+                         escape(other["title"]) + '</a> <span class="muted">（' +
+                         escape(duration + "・" + kind) + '）</span></li>')
+        parts.append('<section class="notice" aria-labelledby="related-travel-title">'
+                     '<h2 id="related-travel-title">ほかの家族旅行プランも比較する</h2>'
+                     '<p>日程や興味に合わせて、別の行き先も検討できます。</p><ul>' +
+                     "".join(links) + '</ul>'
+                     '<p><a href="travel-budget.html">旅行費用を2案で比較する →</a></p></section>')
     parts.append('<p class="article-back"><a href="travel.html">← 家族旅行の一覧に戻る</a></p>')
     return "".join(parts)
 
