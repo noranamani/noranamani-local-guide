@@ -162,6 +162,18 @@ class FamilyTravelEditorialTests(unittest.TestCase):
             self.assertNotIn(travel_filename(other), first)
         self.assertEqual(travel_selection([]), "")
 
+    def test_kakogawa_harima_proposed_day_trip_costs_and_sources(self):
+        guide = next(g for g in self.current_data["items"] if g["id"] == "kakogawa-harima-history-family-day-trip")
+        self.assertEqual(guide["trip_basis"], "proposed")
+        self.assertEqual(len(guide["days"]), 1)
+        self.assertEqual(len({s["official_url"] for s in guide["days"][0]["stops"]}), 3)
+        self.assertTrue(search_eligible(guide, parse_time(guide["last_reviewed_at"])))
+        self.assertNotIn("affiliate", guide)
+        body = guide_body(guide)
+        for value in ("400円", "700円", "1,300円", "実際の訪問記録ではありません", "年末年始", "75％減免"):
+            self.assertIn(value, body)
+        self.assertNotIn("hb.afl.rakuten.co.jp", body)
+
     def test_related_guides_are_bounded_current_and_exclude_self(self):
         from localguide.travel_guides import related_travel_guides
         now = max(parse_time(g["last_reviewed_at"]) for g in self.current_data["items"])

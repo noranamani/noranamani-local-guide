@@ -202,6 +202,7 @@ def guide_card(guide, compact=False):
     presets.update({
         "himeji-tegara-family-day-trip": ("姫路の日帰り節約旅", "姫路・手柄山", "動物園・温室・無料展示室。通常入場料例1,600円。"),
         "akashi-science-park-family-day-trip": ("明石の日帰り節約旅", "明石の町歩き", "天文科学館、公園と商店街。通常観覧料例1,400円。"),
+        "kakogawa-harima-history-family-day-trip": ("加古川・播磨町の日帰り旅", "歴史と海の学び", "考古博物館と大中遺跡、海の文化。通常観覧料例400円。"),
     })
     label, scenic_label, short_summary = presets.get(
         guide["id"], (guide["title"], "家族旅行", guide["summary"])
