@@ -1,5 +1,34 @@
 {
   "schema_version": 1,
   "editorial_policy": "human_review_pr_only",
-  "items": []
+  "items": [
+    {
+      "municipality": "明石市",
+      "checked_at": "2026-12-10T00:57:21.885Z",
+      "review_state": "approved",
+      "information_scope": "facts_only_owner_reviewed",
+      "id": "akashi-shigosenger-202701",
+      "title": "キッズプラネタリウム「軌道星隊シゴセンジャー（冬場所）」",
+      "venue": "明石市立天文科学館 プラネタリウム",
+      "official_url": "https://www.am12.jp/topics/shigosenger202701/",
+      "start_on": "2027-01-09",
+      "end_on": "2027-01-11",
+      "visitor_note": "1月9日・10日・11日の各日13:00。12月12日（土）9:00から先着受付、各回270人。1組5人まで。6人で行く場合は代表者を変えて3人ずつ申し込めます。一般観覧料700円、高校生以下無料。駐車料金は別です。",
+      "review_note": "天文科学館の開催案内と一般観覧料を手動確認。申込後の空き状況や並び席は未確認。"
+    },
+    {
+      "municipality": "明石市",
+      "checked_at": "2026-12-10T00:57:21.885Z",
+      "review_state": "approved",
+      "information_scope": "facts_only_owner_reviewed",
+      "id": "akashi-iss-mission-report-20270117",
+      "title": "ISSミッション報告会 パブリックビューイング",
+      "venue": "イオン明石ショッピングセンター 2番街1階 SEAPARK",
+      "official_url": "https://www.am12.jp/topics/20270117_missionreport/",
+      "start_on": "2027-01-17",
+      "end_on": "2027-01-17",
+      "visitor_note": "1月17日（日）10:20開始。大西卓哉さんと油井亀美也さんのISS報告会を無料で中継します。SEAPARKは事前申込不要で、映画館の本会場は別途抽選です。混雑時の観覧スペースや座席は保証されません。",
+      "review_note": "天文科学館の告知とリンク先のイオン明石の公式案内を確認。無料・申込不要はSEAPARKの中継のみ。"
+    }
+  ]
 }

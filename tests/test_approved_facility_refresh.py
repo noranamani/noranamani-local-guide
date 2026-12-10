@@ -23,6 +23,8 @@ class SafeScheduledFacilityRefreshTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         for folder in ("config", "data", "schemas"):
             shutil.copytree(PROJECT_ROOT / folder, self.root / folder)
+        # Do not load live editorial dates in a fixed-clock test workspace.
+        (self.root / "data/curated_events.json").unlink(missing_ok=True)
         # Daily production snapshots advance beyond this test's fixed clock.
         # Seed only the temporary workspace with a known previous-day success;
         # never inherit the live daily quota, halt flag, or verification times.

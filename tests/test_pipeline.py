@@ -57,6 +57,8 @@ class Workspace(unittest.TestCase):
         self.root = Path(self.temp.name)
         for directory in ("config", "data", "schemas"):
             shutil.copytree(REPO / directory, self.root / directory)
+        # Do not load live editorial dates in a fixed-clock test workspace.
+        (self.root / "data/curated_events.json").unlink(missing_ok=True)
         atomic_json(self.root / "config/sources.json", {"schema_version": 1, "retrieval_is_disabled_until_review": True, "sources": [fixture_source()]})
         atomic_json(self.root / "data/source_state.json", {"schema_version": 1, "sources": {}})
         atomic_json(self.root / "data/places.json", {"schema_version": 1, "items": []})
