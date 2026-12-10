@@ -128,8 +128,8 @@ class CuratedEventPipelineTests(unittest.TestCase):
         self.assertEqual(status["changed"], 1)
         self.assertEqual(lifecycle(self.root, past_end, apply=True)["changed"], 0)
 
-    def test_repo_has_no_curated_events_and_does_not_embed_external_scripts(self):
-        self.assertEqual(public_curated_events(ROOT, now_jst()), [])
+    def test_empty_fixture_does_not_embed_external_scripts(self):
+        self.assertEqual(public_curated_events(self.root, self.now), [])
         body = event_finder_body(*official_event_links(ROOT))
         self.assertIn("個別イベントの掲載は現在準備中", body)
         self.assertIn("公式イベント案内", body)

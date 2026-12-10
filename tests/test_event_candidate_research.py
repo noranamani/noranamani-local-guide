@@ -39,7 +39,8 @@ class EventCandidateResearchTests(unittest.TestCase):
 
     def test_candidate_research_does_not_auto_publish_events(self):
         # Rendering checks do not extend the 30-day source review period.
-        with patch("localguide.validation.approved"):
+        with (patch("localguide.validation.approved"),
+              patch("localguide.site.public_curated_events", return_value=[])):
             generated, _ = create_files(ROOT, now_jst())
         self.assertIn("official-events.html", generated)
         guide = generated["official-events.html"]

@@ -63,7 +63,8 @@ class OfficialEventHubTests(unittest.TestCase):
         self.assertNotIn("<img", body)
         self.assertIn("当サイトがイベント日程や空席を自動取得・転載しているわけではありません", body)
         # Keep offline page rendering separate from the acquisition-policy gate.
-        with patch("localguide.validation.approved"):
+        with (patch("localguide.validation.approved"),
+              patch("localguide.site.public_curated_events", return_value=[])):
             files, _ = create_files(ROOT, now_jst())
         self.assertIn("official-events.html", files)
         official = files["official-events.html"]

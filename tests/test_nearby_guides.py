@@ -28,6 +28,8 @@ class NearbyGuideTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         for folder in ("config", "data", "schemas"):
             shutil.copytree(ROOT / folder, self.root / folder)
+        # Do not load live editorial dates in a fixed-clock test workspace.
+        (self.root / "data/curated_events.json").unlink(missing_ok=True)
         # Keep integration coverage real, but never validate daily production
         # snapshots against this test's fixed clock. All writes are temporary.
         previous = (NOW - timedelta(days=1)).isoformat()
