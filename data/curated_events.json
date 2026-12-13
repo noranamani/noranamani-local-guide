@@ -5,7 +5,7 @@
     {
       "municipality": "明石市",
       "checked_at": "2026-12-10T00:57:21.885Z",
-      "review_state": "approved",
+      "review_state": "needs_recheck",
       "information_scope": "facts_only_owner_reviewed",
       "id": "akashi-shigosenger-202701",
       "title": "キッズプラネタリウム「軌道星隊シゴセンジャー（冬場所）」",
@@ -19,7 +19,7 @@
     {
       "municipality": "明石市",
       "checked_at": "2026-12-10T00:57:21.885Z",
-      "review_state": "approved",
+      "review_state": "needs_recheck",
       "information_scope": "facts_only_owner_reviewed",
       "id": "akashi-iss-mission-report-20270117",
       "title": "ISSミッション報告会 パブリックビューイング",
