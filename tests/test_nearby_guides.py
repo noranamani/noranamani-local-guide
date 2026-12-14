@@ -173,7 +173,7 @@ class NearbyGuideTests(unittest.TestCase):
                 if isinstance(content, bytes):
                     (output / name).write_bytes(content)
                 else:
-                    (output / name).write_text(content, encoding='utf-8')
+                    (output / name).write_text(content, encoding='utf-8', newline='\n')
             validate_site(output, read_json(self.root / "config/page_rules.json")["site_url"])
             missing = NEARBY_IMAGES['gongen-park'][0]
             (output / missing).unlink()

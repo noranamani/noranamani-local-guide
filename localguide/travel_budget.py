@@ -130,6 +130,13 @@ BUDGET_STYLE = """
 .budget-compare-status { overflow-wrap: anywhere; }
 #budget-example-status:empty { margin: 0; }
 .budget-related h2 { margin-top: 0; }
+.budget-lodging { margin-top: 1rem; background: #f1f7ef; border: 1px solid #cfdfd0; border-radius: 14px; padding: clamp(.85rem, 2vw, 1.2rem); min-width: 0; }
+.budget-lodging h3 { margin: 0; font-size: 1.13rem; }
+.budget-lodging strong { display: block; font-size: clamp(1.4rem, 3vw, 2rem); font-variant-numeric: tabular-nums; color: #145947; overflow-wrap: anywhere; }
+.budget-lodging [data-over=true] strong { color: #972f20; }
+.budget-lodging .budget-links { display: flex; gap: .5rem 1rem; flex-wrap: wrap; }
+.budget-lodging .budget-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; text-underline-offset: .18em; }
+#budget-costs, #budget-result-title, #budget-lodging { scroll-margin-top: 6rem; }
 @media (max-width: 770px) {
  .budget-layout { grid-template-columns: minmax(0, 1fr); }
  .budget-result { position: static; }
@@ -214,6 +221,7 @@ BUDGET_JS = r"""
       var unitPrice = number(data.fuelUnitPrice, "ガソリン単価", 10000, false);
       if (unitPrice === 0) { throw new Error("走行距離を入力した場合はガソリン単価も入力してください。"); }
       fuel = Math.round(distance / economy * unitPrice);
+      if (!Number.isSafeInteger(fuel)) { throw new Error("距離・燃費・ガソリン単価を確認してください。"); }
     }
     var toll = amount(data.toll, "高速・有料道路代");
     var parking = amount(data.parking, "駐車場代");
@@ -225,6 +233,9 @@ BUDGET_JS = r"""
     var normalTotal = fuel + toll + parking + transit + stay + food + otherTickets + other + regular;
     var total = normalTotal - savings;
     var target = data.target === null ? null : amount(data.target, "目標予算");
+    if (!Number.isSafeInteger(Math.round(normalTotal))) {
+      throw new Error("費用の合計が大きすぎます。入力をご確認ください。");
+    }
     return {
       people: people,
       normalTotal: Math.round(normalTotal),
@@ -232,6 +243,8 @@ BUDGET_JS = r"""
       savings: Math.round(savings),
       perPerson: Math.round(total / people),
       targetDifference: target === null ? null : Math.round(target - total),
+      // Replace the tentative stay cost. Never deduct it twice.
+      lodgingLimit: target === null ? null : Math.floor(target - (total - stay)),
       fuel: fuel,
       road: toll + parking,
       transit: transit,
@@ -240,6 +253,15 @@ BUDGET_JS = r"""
       tickets: regular - savings + otherTickets,
       other: other
     };
+  }
+
+  function roomLimit(limit, rooms, nights) {
+    if (limit === null || limit <= 0 || (rooms === null && nights === null)) { return null; }
+    if (!Number.isSafeInteger(rooms) || !Number.isSafeInteger(nights) ||
+        rooms < 1 || nights < 1 || !Number.isSafeInteger(rooms * nights)) {
+      throw new Error("1室1泊の目安を出すには、部屋数と泊数を両方とも1以上の整数で入力してください。");
+    }
+    return Math.floor(limit / (rooms * nights));
   }
 
   // Explicit snapshots, kept only in this page's JS memory. No persistence.
@@ -262,6 +284,7 @@ BUDGET_JS = r"""
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports.calculateBudget = calculateBudget;
+    module.exports.roomLimit = roomLimit;
     module.exports.applyExample = applyExample;
     module.exports.snapshotEstimate = snapshotEstimate;
     module.exports.compareEstimates = compareEstimates;
@@ -274,7 +297,9 @@ BUDGET_JS = r"""
   };
   function el(id) { return document.getElementById(id); }
   function read(id) {
-    var raw = el(id).value.trim();
+    var field = el(id);
+    if (field.validity && field.validity.badInput) { return NaN; }
+    var raw = field.value.trim();
     return raw === "" ? null : Number(raw);
   }
   function readOrZero(id) {
@@ -309,6 +334,19 @@ BUDGET_JS = r"""
       target: read("budget-target")
     };
   }
+  function showLodging(limit) {
+    var box = el("budget-lodging-output");
+    box.dataset.over = String(limit !== null && limit < 0);
+    el("budget-lodging-limit").textContent = limit === null ? "目標予算を入力してください"
+      : (limit < 0 ? "宿泊費を除いても" + yen(-limit) + "超過" : yen(limit));
+    var unit = el("budget-room-limit");
+    unit.textContent = "";
+    if (limit === null || limit <= 0) { return; }
+    try {
+      var perRoom = roomLimit(limit, read("budget-rooms"), read("budget-nights"));
+      if (perRoom !== null) { unit.textContent = "1室1泊あたり平均 " + yen(perRoom) + " まで（端数切り捨て）"; }
+    } catch (error) { unit.textContent = error.message; }
+  }
   function update() {
     var status = el("budget-alert");
     var outputs = ["total", "normal", "savings", "person", "fuel", "road",
@@ -326,6 +364,7 @@ BUDGET_JS = r"""
       el("budget-food-cost").textContent = yen(result.food);
       el("budget-ticket-cost").textContent = yen(result.tickets);
       el("budget-other-cost").textContent = yen(result.other);
+      showLodging(result.lodgingLimit);
       el("budget-target-result").textContent = result.targetDifference === null
         ? "未設定" : (result.targetDifference >= 0
           ? "予算内・残り" + yen(result.targetDifference)
@@ -338,6 +377,8 @@ BUDGET_JS = r"""
     } catch (error) {
       outputs.forEach(function (name) { el("budget-" + name).textContent = "—"; });
       el("budget-target-result").textContent = "—";
+      el("budget-lodging-limit").textContent = "入力を確認してください";
+      el("budget-room-limit").textContent = error.message;
       status.dataset.error = "true";
       status.textContent = error.message;
     }
@@ -469,7 +510,33 @@ def comparison_panel():
     )
 
 
-def budget_body(travel_available=True, nearby_available=True, example_ids=()):
+def lodging_panel(overnight, day_trip):
+    links = []
+    if overnight:
+        links.append('<a href="travel.html#travel-overnight">宿泊プランを比較する →</a>')
+    if day_trip:
+        links.append('<a href="travel.html#travel-day">日帰りで探す →</a>')
+    return (
+        '<div id="budget-lodging" class="budget-lodging">'
+        '<h3>宿泊にいくら使える？</h3>'
+        '<p>目標予算から、宿泊費以外の入力額を引いた目安です。'
+        '候補の宿泊費を入力済みでも、二重には引きません。</p>'
+        '<div class="budget-fields">'
+        + _number_input("rooms", "部屋数（任意）", placeholder="例 2")
+        + _number_input("nights", "泊数（任意）", placeholder="例 1")
+        + '</div><p>宿泊費の上限目安（家族全員・全泊分）</p>'
+        '<div id="budget-lodging-output" role="status" aria-atomic="true">'
+        '<strong id="budget-lodging-limit">—</strong><p id="budget-room-limit"></p></div>'
+        '<p class="budget-muted">未入力の費用は含みません。宿泊先を比較するときは、子どもの料金、'
+        '食事、税・サービス料を含む同じ条件で総額をご確認ください。食事付きなら食費の重複にご注意ください。</p>'
+        + ('<div class="budget-links">' + ''.join(links) + '</div>'
+           '<p class="budget-muted">旅行記事には広告・PRを含む場合があります。</p>' if links else '')
+        + '<p><a href="#budget-result-title">旅行全体の試算を見る ↓</a></p></div>'
+    )
+
+
+def budget_body(travel_available=True, nearby_available=True, example_ids=(), *,
+                overnight=False, day_trip=False):
     persons = "".join(
         _number_input("count-" + key, label + "（人）", str(default))
         for key, label, default in FARE_CATEGORIES
@@ -490,12 +557,13 @@ def budget_body(travel_available=True, nearby_available=True, example_ids=()):
         '施設の割引対象者や付き添いの条件を確認したうえで、割引後の料金も比較できます。</p>'
         '<p class="budget-muted">入力内容はこの端末内だけで計算し、送信・保存しません。'
         '料金例を選ぶか、ご自身で金額を入力してください。未入力の費用は合計に含まれません。</p>'
+        '<p><a href="#budget-costs">目標予算から宿泊費の上限を計算する ↓</a></p>'
         '</div>' + example_panel(example_ids)
         + '<div class="budget-layout"><div class="budget-entry" aria-label="旅行費用の入力">'
         '<fieldset class="budget-panel"><legend>1. 一緒に旅行する人数</legend>'
         '<p class="budget-muted">年齢区分は入力の目安です。実際の施設料金区分とは異なることがあります。</p>'
         '<div class="budget-fields">' + persons + '</div></fieldset>'
-        '<fieldset class="budget-panel"><legend>2. 交通・宿泊・食事など</legend>'
+        '<fieldset id="budget-costs" class="budget-panel"><legend>2. 交通・宿泊・食事など</legend>'
         '<p class="budget-muted">燃費は15km/Lを仮入力しています。'
         '現在のガソリン単価と実車の燃費に合わせて変更してください。'
         '宿泊費は家族全員・全室・全泊の合計額を入力します。</p>'
@@ -511,7 +579,7 @@ def budget_body(travel_available=True, nearby_available=True, example_ids=()):
         + _number_input("other-tickets", "別施設の入場料（合計・円）", "")
         + _number_input("other", "お土産・雑費（合計・円）", "")
         + _number_input("target", "目標予算（任意・円）", "")
-        + '</div></fieldset>'
+        + '</div>' + lodging_panel(travel_available and overnight, travel_available and day_trip) + '</fieldset>'
         '<section class="budget-panel" aria-labelledby="budget-tickets-title">'
         '<h2 id="budget-tickets-title">3. 施設の入場料・割引（任意）</h2>'
         '<p class="budget-muted">1施設分の入場料を人数別に計算。'

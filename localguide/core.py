@@ -1,4 +1,5 @@
 """Shared I/O, date and URL rules. No credentials or third-party text are stored."""
+import errno
 import json
 import os
 import re
@@ -115,18 +116,30 @@ def active_occurrences(event, now):
 @contextmanager
 def workspace_lock(root):
     """Prevent overlapping local collection/build jobs from violating limits."""
-    import fcntl
     path = Path(root) / "cache/pipeline.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as stream:
+    with path.open("a+b") as stream:
+        if os.name == "nt":
+            import msvcrt
+            # The CRT locks from the current position, including beyond EOF.
+            # Always use the same byte, even when a prior lock file is nonempty.
+            stream.seek(0)
+            lock = lambda: msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            release = lambda: msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            lock = lambda: fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            release = lambda: fcntl.flock(stream, fcntl.LOCK_UN)
         try:
-            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            lock()
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
             raise GuideError("別の取得・生成処理が実行中です。競合を避けて停止します") from None
         try:
             yield
         finally:
-            fcntl.flock(stream, fcntl.LOCK_UN)
+            release()
 
 
 def serialized(function):

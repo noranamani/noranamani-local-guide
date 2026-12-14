@@ -503,6 +503,20 @@ class CollectionTests(Workspace):
             with self.assertRaises(GuideError):
                 collect(self.root, NOW, lambda *a: self.fail("network must not be called"))
 
+    def test_pipeline_lock_releases_on_exception_and_preserves_existing_bytes(self):
+        path = self.root / "cache/pipeline.lock"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"previous")
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            with workspace_lock(self.root):
+                with self.assertRaises(GuideError):
+                    with workspace_lock(self.root):
+                        self.fail("overlap")
+                raise RuntimeError("interrupted")
+        with workspace_lock(self.root):
+            pass
+        self.assertEqual(path.read_bytes(), b"previous")
+
 
 class SiteTests(Workspace):
     def test_about_is_reachable_from_every_generated_page(self):

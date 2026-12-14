@@ -127,6 +127,13 @@ class FamilyTravelEditorialTests(unittest.TestCase):
         advertised = {g["id"] for g in self.current_data["items"]
                       if len(g["days"]) > 1 and approved_affiliate_html(g)}
         self.assertTrue(existing.issubset(advertised))
+        for guide in self.current_data["items"]:
+            body = guide_body(guide)
+            self.assertEqual(body.count('href="travel-budget.html#budget-costs"'),
+                             int(guide["id"] in advertised))
+            if guide["id"] in advertised:
+                self.assertLess(body.index("travel-budget.html#budget-costs"),
+                                body.index('id="lodging-info"'))
 
     def test_day_trip_guides_have_correct_duration_and_no_lodging_ads(self):
         for key, amount in {"himeji-tegara-family-day-trip": "1,600円", "akashi-science-park-family-day-trip": "1,400円"}.items():

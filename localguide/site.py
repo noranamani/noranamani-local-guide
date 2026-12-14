@@ -896,9 +896,12 @@ def create_files(root, now):
                               curated_event_cards(curated),
                               community_event_section(community_links, community_reviewed_on)), False)
 
-    add("travel-budget.html", "家族旅行の費用・割引シミュレーター",
-        "家族の人数、移動費、宿泊費、入場料や手動確認した割引を入力して旅行予算を無料計算できます。",
-        budget_body(bool(travel_guides), bool(nearby), {g["id"] for g in travel_guides}), tool_indexable)
+    has_overnight = any(len(g["days"]) > 1 for g in travel_guides)
+    has_day_trip = any(len(g["days"]) == 1 for g in travel_guides)
+    add("travel-budget.html", "家族旅行の費用計算｜宿泊費の目安と2つのプランを比較",
+        "交通費・食費・入場料・割引を入力し、家族旅行の総額と1人分を無料で試算。予算から宿泊に使える総額と1室1泊の目安を逆算し、2つのプランを比較できます。",
+        budget_body(bool(travel_guides), bool(nearby), {g["id"] for g in travel_guides},
+                    overnight=has_overnight, day_trip=has_day_trip), tool_indexable)
 
     cards = "".join(event_content(e, sources, now) for e in events)
     place_cards = "".join(place_content(p, sources) for p in places)
@@ -1003,7 +1006,12 @@ def create_files(root, now):
                 '<p>出典と確認状況を表示します。旅行記事は実際の記録と提案プランを区別して紹介します。</p></div>'
                 '</section>')
     travel_indexable = any(search_eligible(g, now) for g in travel_guides)
-    add("index.html", "家族で出かける地域ガイド", "加古川・明石・姫路周辺の確認済み開催情報と施設案内、播磨からの家族旅行モデルコース。公式情報と確認日時を表示します。", content, qualified(events, rules) or places_ready or travel_indexable or tool_indexable)
+    home_description = ("播磨の公園や立ち寄り先を探し、加古川発の日帰り・宿泊モデルコースを比較。"
+                        if nearby and has_day_trip and has_overnight else
+                        "播磨周辺の子連れおでかけに。お出かけ先の出典と確認状況を案内します。")
+    add("index.html", "加古川・明石・姫路の子連れおでかけと家族旅行",
+        home_description + "家族の人数に合わせて交通費や入場料、宿泊予算を無料で計算できます。",
+        content, qualified(events, rules) or places_ready or travel_indexable or tool_indexable)
     if travel_guides:
         listing = ('<section class="listing-lead" aria-label="旅行記事について">'
                    '<span class="section-kicker">FAMILY TRIP</span>'
@@ -1260,7 +1268,8 @@ def build(root, now, output=None):
             if isinstance(content, bytes):
                 (staging / filename).write_bytes(content)
             else:
-                (staging / filename).write_text(content, encoding="utf-8")
+                # The verification document and approved HTML are byte-checked.
+                (staging / filename).write_text(content, encoding="utf-8", newline="\n")
         if (output / ".gitkeep").exists():
             shutil.copy2(output / ".gitkeep", staging / ".gitkeep")
         rules = read_json(root / "config/page_rules.json")
