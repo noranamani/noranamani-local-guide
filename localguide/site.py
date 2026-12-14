@@ -16,7 +16,8 @@ from .page_places import qualified_places, sustained_listing
 from .validation import inspect_text, publishable, validate_data, validate_config
 from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides, related_travel_guides
 from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
-from .nearby_guides import NEARBY_IMAGES, reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards
+from .nearby_guides import (NEARBY_IMAGES, NEARBY_MAX_REVIEW_DAYS, NEARBY_MIN_SPOTS,
+                            reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards)
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
 from .official_event_hub import official_event_links, event_finder_body
 from .community_event_sources import reviewed_community_event_sources, community_event_section
@@ -670,13 +671,13 @@ def canonical_url(site_url, filename):
     return site_url.rstrip("/") + "/" + route
 
 
-def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=60):
+def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=NEARBY_MAX_REVIEW_DAYS):
     """Whitelist independently reviewed, sufficiently rich evergreen guidance.
 
     Never change the editor's review date automatically. A stale or future
     reviewed_on record stops organic indexing while ordinary viewing remains.
     """
-    if len(nearby) < 6:
+    if len(nearby) < NEARBY_MIN_SPOTS:
         return False
     try:
         reviewed = date.fromisoformat(read_json(root / "data/nearby_spots.json")["reviewed_on"])

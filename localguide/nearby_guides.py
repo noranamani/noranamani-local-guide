@@ -8,6 +8,9 @@ from urllib.parse import urlsplit
 from .core import GuideError, read_json, safe_url
 from .validation import inspect_text
 
+NEARBY_MAX_REVIEW_DAYS = 60
+NEARBY_MIN_SPOTS = 6
+
 APPROVED_HOSTS = frozenset({
     "kako-navi.jp",
     "www.city.kakogawa.lg.jp",
