@@ -14,6 +14,30 @@ SITE = "https://harima-yorimichi.pages.dev"
 
 
 class AnalyticsTests(unittest.TestCase):
+    def test_site_name_and_visible_trails_are_limited_to_indexable_pages_without_new_scripts(self):
+        files, _ = create_files(ROOT, now_jst())
+        home = files["index.html"]
+        self.assertIn('itemprop="name" content="はりまよりみち"', home)
+        self.assertIn('itemprop="url" href="' + SITE + '/"', home)
+        self.assertIn('property="og:image" content="' + SITE + '/harima-hero-photo.webp"', home)
+        self.assertIn("harima-hero-photo.webp", files)
+        for name, content in files.items():
+            if not name.endswith(".html") or name.startswith("google"):
+                continue
+            indexed = 'name="robots" content="index,follow"' in content
+            article = name.startswith("trip-") and indexed
+            self.assertEqual(content.count('property="og:url"'), int(indexed))
+            self.assertEqual(content.count('itemtype="https://schema.org/WebSite"'), int(name == "index.html"))
+            self.assertEqual(content.count('itemtype="https://schema.org/BreadcrumbList"'), int(article))
+            self.assertNotIn('application/ld+json', content)
+            if article:
+                self.assertEqual(content.count('itemtype="https://schema.org/ListItem"'), 2)
+                for i, path in enumerate(("/", "/travel"), 1):
+                    self.assertIn(f'itemprop="position" content="{i}"', content)
+                    self.assertIn(f'itemprop="item" href="{SITE}{path}"', content)
+                self.assertIn('itemprop="name">ホーム</span>', content)
+                self.assertIn('itemprop="name">家族旅行</span>', content)
+
     def test_production_all_content_except_budget_and_owner_file(self):
         files, _ = create_files(ROOT, now_jst())
         self.assertEqual(GA4_ID, "G-MZ1SH2N3JH")

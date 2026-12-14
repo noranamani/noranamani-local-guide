@@ -672,6 +672,16 @@ def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=60):
 
 def page(title, description, body, filename, site_url, indexable, nav, home=False, heading_in_body=False):
     canonical = f'<link rel="canonical" href="{escaped(canonical_url(site_url, filename))}">' if site_url and indexable else ""
+    site_scope = site_properties = ""
+    if indexable and verification_origin(site_url):
+        url = escaped(canonical_url(site_url, filename))
+        canonical += f'<meta property="og:url" content="{url}">'
+        if home and filename == "index.html":
+            site_scope = ' itemscope itemtype="https://schema.org/WebSite"'
+            site_properties = (f'<meta itemprop="name" content="{escaped(SITE_NAME)}">'
+                               f'<link itemprop="url" href="{url}">')
+            canonical += (f'<meta property="og:image" content="{url}harima-hero-photo.webp">'
+                          '<meta property="og:image:alt" content="はりまよりみちのトップページのイメージ">')
     robots = "index,follow" if site_url and indexable else "noindex,follow"
     heading = "" if home or heading_in_body else f"<h1>{escaped(title)}</h1>"
     main_class = (' class="home-main"' if home else
@@ -709,7 +719,7 @@ def page(title, description, body, filename, site_url, indexable, nav, home=Fals
 <header class="{header_class}"><div class="site-header__inner">
 {header_identity}
 <nav aria-label="主なページ">{nav}</nav></div></header>
-<main id="main-content"{main_class}>{heading}{body}</main>
+<main id="main-content"{main_class}{site_scope}>{site_properties}{heading}{body}</main>
 <footer class="site-footer"><div class="site-footer__inner">
 <div class="site-footer__top"><a class="site-footer__brand" href="index.html">{escaped(SITE_NAME)}</a>
 <nav aria-label="フッターの案内">{nav}{about_link}</nav></div>
@@ -1032,9 +1042,12 @@ def create_files(root, now):
                     '</section>')
         add("travel.html", "加古川発・家族旅行プラン", "加古川から車で行ける日帰り・1泊2日の家族旅行モデルコースと、入場料・宿泊費を抑える工夫のまとめです。", listing, travel_indexable)
         for guide in travel_guides:
+            eligible = search_eligible(guide, now)
+            trail = ((canonical_url(url, "index.html"), canonical_url(url, "travel.html"))
+                     if eligible and verification_origin(url) else None)
             add(travel_filename(guide), guide["title"], guide["summary"],
-                guide_body(guide, related_travel_guides(guide, travel_guides, now)),
-                search_eligible(guide, now), heading_in_body=True)
+                guide_body(guide, related_travel_guides(guide, travel_guides, now), trail=trail),
+                eligible, heading_in_body=True)
     if nearby:
         nearby_reviewed_on = read_json(root / "data/nearby_spots.json")["reviewed_on"]
         add("nearby.html", "近場のよりみちガイド", "加古川・明石・姫路・播磨町周辺の公園・屋内施設を独自編集で紹介。公式リンクで最新の利用条件を確認できます。",

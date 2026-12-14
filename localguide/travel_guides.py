@@ -241,7 +241,24 @@ def related_travel_guides(guide, visible, now):
     return sorted(candidates, key=lambda g: len(g["days"]) != len(guide["days"]))[:3]
 
 
-def guide_body(guide, related=()):
+def guide_breadcrumbs(trail=None):
+    """Keep the two visible parent links and the current-page label in one place."""
+    parts = []
+    for position, (file, label) in enumerate((("index.html", "ホーム"), ("travel.html", "家族旅行")), 1):
+        if trail:
+            parts.append('<span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">'
+                         f'<meta itemprop="position" content="{position}">'
+                         f'<link itemprop="item" href="{escape(trail[position - 1])}">'
+                         f'<a href="{file}"><span itemprop="name">{label}</span></a></span>')
+        else:
+            parts.append(f'<a href="{file}">{label}</a>')
+    parts.append('<span aria-current="page">旅行記事</span>')
+    scope = ' itemscope itemtype="https://schema.org/BreadcrumbList"' if trail else ""
+    return (f'<nav class="breadcrumbs" aria-label="現在位置"{scope}>'
+            + '<span aria-hidden="true">›</span>'.join(parts) + '</nav>')
+
+
+def guide_body(guide, related=(), *, trail=None):
     affiliate_markup = approved_affiliate_html(guide)
     is_actual = guide.get("trip_basis") == "actual_trip"
     picttext = (guide.get("affiliate") or {}).get("type") == "manually_generated_picttext_html"
@@ -282,10 +299,7 @@ def guide_body(guide, related=()):
                 if day_trip else '<a href="#lodging-info">宿泊情報を見る →</a>')
              + '</nav>')
     parts = [
-        '<nav class="breadcrumbs" aria-label="現在位置">'
-        '<a href="index.html">ホーム</a><span aria-hidden="true">›</span>'
-        '<a href="travel.html">家族旅行</a><span aria-hidden="true">›</span>'
-        '<span>旅行記事</span></nav>',
+        guide_breadcrumbs(trail),
         article_cover,
         '<section class="intro"><p class="eyebrow">' +
         ("実際に訪れた家族旅行の記録" if is_actual
