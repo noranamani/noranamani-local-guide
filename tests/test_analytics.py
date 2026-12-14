@@ -19,6 +19,9 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(GA4_ID, "G-MZ1SH2N3JH")
         self.assertEqual(files[SEARCH_CONSOLE_FILE], SEARCH_CONSOLE_CONTENT)
         self.assertNotIn("googletagmanager", files["travel-budget.html"])
+        # Stay compatible with the existing public diagnostic until its
+        # stricter measurement-ID boundary check has also been deployed.
+        self.assertNotRegex(files["travel-budget.html"], r"(?i)G-[A-Z0-9]{6,16}\b")
         self.assertNotIn("gtag", files["travel-budget.js"])
         for name, content in files.items():
             if not name.endswith(".html") or name == SEARCH_CONSOLE_FILE:

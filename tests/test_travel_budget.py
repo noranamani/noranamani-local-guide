@@ -33,7 +33,7 @@ class TravelBudgetTests(unittest.TestCase):
         self.assertFalse(parser.duplicates)
         self.assertIn("budget-total", parser.ids)
         self.assertIn("budget-reset", parser.ids)
-        for identifier in ("budget-lodging-limit", "budget-rooms", "budget-nights", "budget-room-limit"):
+        for identifier in ("budget-room-result", "budget-lodging-limit", "budget-rooms", "budget-nights", "budget-room-limit"):
             self.assertIn(identifier, parser.ids)
         self.assertNotIn("travel.html#travel-overnight", body)
         day = budget_body(day_trip=True)

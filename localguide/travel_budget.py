@@ -335,7 +335,7 @@ BUDGET_JS = r"""
     };
   }
   function showLodging(limit) {
-    var box = el("budget-lodging-output");
+    var box = el("budget-room-result");
     box.dataset.over = String(limit !== null && limit < 0);
     el("budget-lodging-limit").textContent = limit === null ? "目標予算を入力してください"
       : (limit < 0 ? "宿泊費を除いても" + yen(-limit) + "超過" : yen(limit));
@@ -525,7 +525,7 @@ def lodging_panel(overnight, day_trip):
         + _number_input("rooms", "部屋数（任意）", placeholder="例 2")
         + _number_input("nights", "泊数（任意）", placeholder="例 1")
         + '</div><p>宿泊費の上限目安（家族全員・全泊分）</p>'
-        '<div id="budget-lodging-output" role="status" aria-atomic="true">'
+        '<div id="budget-room-result" role="status" aria-atomic="true">'
         '<strong id="budget-lodging-limit">—</strong><p id="budget-room-limit"></p></div>'
         '<p class="budget-muted">未入力の費用は含みません。宿泊先を比較するときは、子どもの料金、'
         '食事、税・サービス料を含む同じ条件で総額をご確認ください。食事付きなら食費の重複にご注意ください。</p>'
