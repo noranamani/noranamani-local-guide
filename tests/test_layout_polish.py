@@ -23,6 +23,8 @@ class LayoutPolishTests(unittest.TestCase):
                    '<a href="index.html">ホーム</a><a href="travel.html">家族旅行</a>',
                    home=True)
         self.assertEqual(doc.count("<h1"), 1)
+        self.assertNotIn('itemtype="https://schema.org/WebSite"', doc)
+        self.assertNotIn('property="og:image"', doc)
         self.assertIn('<header class="site-header site-header--compact">', doc)
         self.assertNotIn('class="brand"', doc)
         self.assertNotIn('class="tagline"', doc)
@@ -30,6 +32,8 @@ class LayoutPolishTests(unittest.TestCase):
         self.assertIn('aria-label="フッターの案内"', doc)
 
     def test_article_nav_and_day_jump_targets(self):
+        self.assertRegex(STYLE, r"\.source-details summary\s*\{[^}]*min-height: 44px")
+        self.assertRegex(STYLE, r"\.breadcrumbs a\s*\{[^}]*min-height: 44px")
         for guide in self.guides:
             with self.subTest(guide=guide["id"]):
                 body = guide_body(guide)
@@ -40,6 +44,7 @@ class LayoutPolishTests(unittest.TestCase):
                            '<a href="travel.html">家族旅行</a>',
                            heading_in_body=True)
                 self.assertIn('class="breadcrumbs"', doc)
+                self.assertNotIn("BreadcrumbList", doc)
                 self.assertIn('href="travel.html" aria-current="page"', doc)
                 self.assertEqual(doc.count("<h1"), 1)
                 self.assertEqual(doc.count('class="route-day"'), len(guide["days"]))

@@ -33,6 +33,14 @@ class TravelBudgetTests(unittest.TestCase):
         self.assertFalse(parser.duplicates)
         self.assertIn("budget-total", parser.ids)
         self.assertIn("budget-reset", parser.ids)
+        for identifier in ("budget-room-result", "budget-lodging-limit", "budget-rooms", "budget-nights", "budget-room-limit"):
+            self.assertIn(identifier, parser.ids)
+        self.assertNotIn("travel.html#travel-overnight", body)
+        day = budget_body(day_trip=True)
+        self.assertIn('href="travel.html#travel-day"', day)
+        self.assertNotIn("travel.html#travel-overnight", day)
+        self.assertIn('href="travel.html#travel-overnight"', budget_body(overnight=True))
+        self.assertNotIn("travel.html", budget_body(False, overnight=True, day_trip=True))
         for identifier in ("budget-save-a", "budget-save-b", "budget-compare-clear",
                            "budget-compare-a-total", "budget-compare-b-total",
                            "budget-compare-difference", "budget-compare-status"):
@@ -124,6 +132,20 @@ assert.equal(value.normalTotal, 51000);
 assert.equal(value.total, 48950);
 assert.equal(value.perPerson, 8158);
 assert.equal(value.targetDifference, 1050);
+assert.equal(value.lodgingLimit, 27450);
+const capacity=module.exports.roomLimit;
+assert.equal(capacity(value.lodgingLimit,2,2),6862);
+assert.equal(capacity(value.lodgingLimit,null,null),null);
+assert.equal(capacity(null,2,2),null);
+assert.equal(capacity(-50,2,2),null);
+assert.throws(()=>capacity(value.lodgingLimit,0,1),/整数/);
+assert.throws(()=>capacity(value.lodgingLimit,2,null),/整数/);
+assert.throws(()=>capacity(value.lodgingLimit,1.5,1),/整数/);
+for(const stay of [0,20000,120000])assert.equal(calculate({...basic(),stay}).lodgingLimit,27450);
+assert.equal(calculate({...basic(),target:null}).lodgingLimit,null);
+assert.equal(calculate({...basic(),target:20000}).lodgingLimit,-2550);
+assert.equal(calculate({...basic(),target:22550}).lodgingLimit,0);
+assert.throws(()=>calculate({...basic(),economy:1e-300}),/燃費/);
 let noTicket = basic(); noTicket.includeTickets=false;
 assert.equal(calculate(noTicket).savings, 0);
 assert.equal(calculate(noTicket).tickets, 1200);

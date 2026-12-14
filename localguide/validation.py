@@ -3,8 +3,6 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from jsonschema import Draft202012Validator, FormatChecker
-
 from .core import GuideError, occurrence_bounds, parse_fact_time, parse_time, read_json, safe_url
 from .sources import approved
 
@@ -27,6 +25,10 @@ def inspect_text(value):
 
 
 def schema_check(root, name, data):
+    # The read-only review reminder uses inspect_text without site dependencies.
+    # Schema validation still requires jsonschema and never falls back or skips.
+    from jsonschema import Draft202012Validator, FormatChecker
+
     schema = read_json(root / f"schemas/{name}.schema.json")
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     errors = sorted(validator.iter_errors(data), key=lambda error: str(list(error.path)))

@@ -16,7 +16,8 @@ from .page_places import qualified_places, sustained_listing
 from .validation import inspect_text, publishable, validate_data, validate_config
 from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides, related_travel_guides
 from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
-from .nearby_guides import NEARBY_IMAGES, reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards
+from .nearby_guides import (NEARBY_IMAGES, NEARBY_MAX_REVIEW_DAYS, NEARBY_MIN_SPOTS,
+                            reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards)
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
 from .official_event_hub import official_event_links, event_finder_body
 from .community_event_sources import reviewed_community_event_sources, community_event_section
@@ -91,7 +92,8 @@ p { margin: .65rem 0; }
 .muted, .source-credit { color: var(--muted); font-size: .88rem; }
 .source-credit { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: .7rem; }
 .source-details { margin-top: .6rem; font-size: .88rem; }
-.source-details summary { color: var(--brand); cursor: pointer; font-weight: 700; }
+.source-details summary { color: var(--brand); cursor: pointer; font-weight: 700; min-height: 44px; padding-block: .65rem; }
+.breadcrumbs a { display: inline-flex; min-height: 44px; align-items: center; }
 .source-details ul { padding-left: 1.15rem; overflow-wrap: anywhere; }
 .source-details li + li { margin-top: .65rem; }
 .ad-notice { font-weight: 800; padding: .45rem .75rem; margin: .65rem 0; background: #fff9e8; border: 1px solid #dfc995; border-radius: 8px; }
@@ -400,6 +402,22 @@ body { background: #f7f8f5; }
   font-size: .85rem; font-weight: 750;
 }
 .listing-lead .listing-lead__disclaimer { font-size: .85rem; color: #486b60; margin-top: .85rem; }
+.event-area { margin-block: 1.25rem; }
+.event-area h2, #event_areas { scroll-margin-top: 1rem; }
+.event-area h2:target, #event_areas:target { color: var(--brand); }
+#event_areas { margin: 0 0 .65rem; font-size: 1.1rem; }
+.event-jump { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr)); }
+.event-jump a, .event-paths a, .event-source-card > a {
+  display: inline-flex; align-items: center; min-height: 44px; font-weight: 700;
+}
+.event-jump a { justify-content: center; padding-inline: .35rem; border-radius: .75rem; font-size: .94rem; }
+.event-plan { margin-top: .65rem; border-bottom: 1px solid var(--border); }
+.event-plan summary { min-height: 44px; padding-block: .5rem; color: var(--brand); font-weight: 700; cursor: pointer; }
+.event-paths { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; font-size: .94rem; }
+.event-plan .event-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); }
+.event-source-card { margin: 0; height: 100%; display: flex; flex-direction: column; }
+.event-source-card > a { margin-top: auto; }
+.event-source-card > .muted { margin-top: 0; }
 .place-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); align-items: stretch; gap: 1rem; }
 .listing-main .place-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .place-card {
@@ -653,13 +671,13 @@ def canonical_url(site_url, filename):
     return site_url.rstrip("/") + "/" + route
 
 
-def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=60):
+def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=NEARBY_MAX_REVIEW_DAYS):
     """Whitelist independently reviewed, sufficiently rich evergreen guidance.
 
     Never change the editor's review date automatically. A stale or future
     reviewed_on record stops organic indexing while ordinary viewing remains.
     """
-    if len(nearby) < 6:
+    if len(nearby) < NEARBY_MIN_SPOTS:
         return False
     try:
         reviewed = date.fromisoformat(read_json(root / "data/nearby_spots.json")["reviewed_on"])
@@ -672,6 +690,16 @@ def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=60):
 
 def page(title, description, body, filename, site_url, indexable, nav, home=False, heading_in_body=False):
     canonical = f'<link rel="canonical" href="{escaped(canonical_url(site_url, filename))}">' if site_url and indexable else ""
+    site_scope = site_properties = ""
+    if indexable and verification_origin(site_url):
+        url = escaped(canonical_url(site_url, filename))
+        canonical += f'<meta property="og:url" content="{url}">'
+        if home and filename == "index.html":
+            site_scope = ' itemscope itemtype="https://schema.org/WebSite"'
+            site_properties = (f'<meta itemprop="name" content="{escaped(SITE_NAME)}">'
+                               f'<link itemprop="url" href="{url}">')
+            canonical += (f'<meta property="og:image" content="{url}harima-hero-photo.webp">'
+                          '<meta property="og:image:alt" content="はりまよりみちのトップページのイメージ">')
     robots = "index,follow" if site_url and indexable else "noindex,follow"
     heading = "" if home or heading_in_body else f"<h1>{escaped(title)}</h1>"
     main_class = (' class="home-main"' if home else
@@ -709,7 +737,7 @@ def page(title, description, body, filename, site_url, indexable, nav, home=Fals
 <header class="{header_class}"><div class="site-header__inner">
 {header_identity}
 <nav aria-label="主なページ">{nav}</nav></div></header>
-<main id="main-content"{main_class}>{heading}{body}</main>
+<main id="main-content"{main_class}{site_scope}>{site_properties}{heading}{body}</main>
 <footer class="site-footer"><div class="site-footer__inner">
 <div class="site-footer__top"><a class="site-footer__brand" href="index.html">{escaped(SITE_NAME)}</a>
 <nav aria-label="フッターの案内">{nav}{about_link}</nav></div>
@@ -894,11 +922,17 @@ def create_files(root, now):
             "播磨地域の自治体等の公式イベント案内と、独立した民間のイベント情報サイトを分けて紹介します。",
             event_finder_body(official_links, official_reviewed_on,
                               curated_event_cards(curated),
-                              community_event_section(community_links, community_reviewed_on)), False)
+                              community_event_section(community_links, community_reviewed_on),
+                              day_trips={g["id"] for g in travel_guides if len(g["days"]) == 1},
+                              overnight=any(len(g["days"]) > 1 for g in travel_guides),
+                              nearby=bool(nearby), budget=True), False)
 
-    add("travel-budget.html", "家族旅行の費用・割引シミュレーター",
-        "家族の人数、移動費、宿泊費、入場料や手動確認した割引を入力して旅行予算を無料計算できます。",
-        budget_body(bool(travel_guides), bool(nearby), {g["id"] for g in travel_guides}), tool_indexable)
+    has_overnight = any(len(g["days"]) > 1 for g in travel_guides)
+    has_day_trip = any(len(g["days"]) == 1 for g in travel_guides)
+    add("travel-budget.html", "家族旅行の費用計算｜宿泊費の目安と2つのプランを比較",
+        "交通費・食費・入場料・割引を入力し、家族旅行の総額と1人分を無料で試算。予算から宿泊に使える総額と1室1泊の目安を逆算し、2つのプランを比較できます。",
+        budget_body(bool(travel_guides), bool(nearby), {g["id"] for g in travel_guides},
+                    overnight=has_overnight, day_trip=has_day_trip), tool_indexable)
 
     cards = "".join(event_content(e, sources, now) for e in events)
     place_cards = "".join(place_content(p, sources) for p in places)
@@ -1003,7 +1037,12 @@ def create_files(root, now):
                 '<p>出典と確認状況を表示します。旅行記事は実際の記録と提案プランを区別して紹介します。</p></div>'
                 '</section>')
     travel_indexable = any(search_eligible(g, now) for g in travel_guides)
-    add("index.html", "家族で出かける地域ガイド", "加古川・明石・姫路周辺の確認済み開催情報と施設案内、播磨からの家族旅行モデルコース。公式情報と確認日時を表示します。", content, qualified(events, rules) or places_ready or travel_indexable or tool_indexable)
+    home_description = ("播磨の公園や立ち寄り先を探し、加古川発の日帰り・宿泊モデルコースを比較。"
+                        if nearby and has_day_trip and has_overnight else
+                        "播磨周辺の子連れおでかけに。お出かけ先の出典と確認状況を案内します。")
+    add("index.html", "加古川・明石・姫路の子連れおでかけと家族旅行",
+        home_description + "家族の人数に合わせて交通費や入場料、宿泊予算を無料で計算できます。",
+        content, qualified(events, rules) or places_ready or travel_indexable or tool_indexable)
     if travel_guides:
         listing = ('<section class="listing-lead" aria-label="旅行記事について">'
                    '<span class="section-kicker">FAMILY TRIP</span>'
@@ -1024,9 +1063,12 @@ def create_files(root, now):
                     '</section>')
         add("travel.html", "加古川発・家族旅行プラン", "加古川から車で行ける日帰り・1泊2日の家族旅行モデルコースと、入場料・宿泊費を抑える工夫のまとめです。", listing, travel_indexable)
         for guide in travel_guides:
+            eligible = search_eligible(guide, now)
+            trail = ((canonical_url(url, "index.html"), canonical_url(url, "travel.html"))
+                     if eligible and verification_origin(url) else None)
             add(travel_filename(guide), guide["title"], guide["summary"],
-                guide_body(guide, related_travel_guides(guide, travel_guides, now)),
-                search_eligible(guide, now), heading_in_body=True)
+                guide_body(guide, related_travel_guides(guide, travel_guides, now), trail=trail),
+                eligible, heading_in_body=True)
     if nearby:
         nearby_reviewed_on = read_json(root / "data/nearby_spots.json")["reviewed_on"]
         add("nearby.html", "近場のよりみちガイド", "加古川・明石・姫路・播磨町周辺の公園・屋内施設を独自編集で紹介。公式リンクで最新の利用条件を確認できます。",
@@ -1042,7 +1084,9 @@ def create_files(root, now):
                           '<div class="cards place-grid">' + place_cards + '</div>')
         add("places.html", "確認済みの施設一覧", "加古川・明石・姫路周辺の施設名称、所在地と公式リンクを出典付きでまとめています。料金など不明な項目は推測しません。", places_listing, places_ready)
     if events:
-        add("events.html", "開催情報一覧", "確認済みの将来・開催中の開催回を掲載しています。終了・中止・未確認のイベントは掲載しません。", '<div class="cards">' + cards + '</div>', qualified(events, rules))
+        official_jump = ('<p><a href="official-events.html#event_areas">ほかの日程を自治体や施設の公式案内で探す →</a></p>'
+                         if official_links else "")
+        add("events.html", "開催情報一覧", "確認済みの将来・開催中の開催回を掲載しています。終了・中止・未確認のイベントは掲載しません。", '<div class="cards">' + cards + '</div>' + official_jump, qualified(events, rules))
         for event in events:
             add(event_file(event), event["title"], f'{event["municipality"]}の開催情報。日程・会場・料金は公式情報をご確認ください。', event_content(event, sources, now, True), True)
     for filename, (title, items) in ready.items():
@@ -1260,7 +1304,8 @@ def build(root, now, output=None):
             if isinstance(content, bytes):
                 (staging / filename).write_bytes(content)
             else:
-                (staging / filename).write_text(content, encoding="utf-8")
+                # The verification document and approved HTML are byte-checked.
+                (staging / filename).write_text(content, encoding="utf-8", newline="\n")
         if (output / ".gitkeep").exists():
             shutil.copy2(output / ".gitkeep", staging / ".gitkeep")
         rules = read_json(root / "config/page_rules.json")
