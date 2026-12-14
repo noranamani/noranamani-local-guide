@@ -401,6 +401,22 @@ body { background: #f7f8f5; }
   font-size: .85rem; font-weight: 750;
 }
 .listing-lead .listing-lead__disclaimer { font-size: .85rem; color: #486b60; margin-top: .85rem; }
+.event-area { margin-block: 1.25rem; }
+.event-area h2, #event_areas { scroll-margin-top: 1rem; }
+.event-area h2:target, #event_areas:target { color: var(--brand); }
+#event_areas { margin: 0 0 .65rem; font-size: 1.1rem; }
+.event-jump { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr)); }
+.event-jump a, .event-paths a, .event-source-card > a {
+  display: inline-flex; align-items: center; min-height: 44px; font-weight: 700;
+}
+.event-jump a { justify-content: center; padding-inline: .35rem; border-radius: .75rem; font-size: .94rem; }
+.event-plan { margin-top: .65rem; border-bottom: 1px solid var(--border); }
+.event-plan summary { min-height: 44px; padding-block: .5rem; color: var(--brand); font-weight: 700; cursor: pointer; }
+.event-paths { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; font-size: .94rem; }
+.event-plan .event-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); }
+.event-source-card { margin: 0; height: 100%; display: flex; flex-direction: column; }
+.event-source-card > a { margin-top: auto; }
+.event-source-card > .muted { margin-top: 0; }
 .place-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); align-items: stretch; gap: 1rem; }
 .listing-main .place-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .place-card {
@@ -905,7 +921,10 @@ def create_files(root, now):
             "播磨地域の自治体等の公式イベント案内と、独立した民間のイベント情報サイトを分けて紹介します。",
             event_finder_body(official_links, official_reviewed_on,
                               curated_event_cards(curated),
-                              community_event_section(community_links, community_reviewed_on)), False)
+                              community_event_section(community_links, community_reviewed_on),
+                              day_trips={g["id"] for g in travel_guides if len(g["days"]) == 1},
+                              overnight=any(len(g["days"]) > 1 for g in travel_guides),
+                              nearby=bool(nearby), budget=True), False)
 
     has_overnight = any(len(g["days"]) > 1 for g in travel_guides)
     has_day_trip = any(len(g["days"]) == 1 for g in travel_guides)
@@ -1064,7 +1083,9 @@ def create_files(root, now):
                           '<div class="cards place-grid">' + place_cards + '</div>')
         add("places.html", "確認済みの施設一覧", "加古川・明石・姫路周辺の施設名称、所在地と公式リンクを出典付きでまとめています。料金など不明な項目は推測しません。", places_listing, places_ready)
     if events:
-        add("events.html", "開催情報一覧", "確認済みの将来・開催中の開催回を掲載しています。終了・中止・未確認のイベントは掲載しません。", '<div class="cards">' + cards + '</div>', qualified(events, rules))
+        official_jump = ('<p><a href="official-events.html#event_areas">ほかの日程を自治体や施設の公式案内で探す →</a></p>'
+                         if official_links else "")
+        add("events.html", "開催情報一覧", "確認済みの将来・開催中の開催回を掲載しています。終了・中止・未確認のイベントは掲載しません。", '<div class="cards">' + cards + '</div>' + official_jump, qualified(events, rules))
         for event in events:
             add(event_file(event), event["title"], f'{event["municipality"]}の開催情報。日程・会場・料金は公式情報をご確認ください。', event_content(event, sources, now, True), True)
     for filename, (title, items) in ready.items():

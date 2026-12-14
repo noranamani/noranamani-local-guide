@@ -3,6 +3,7 @@ import copy
 import json
 import tempfile
 import unittest
+from html import escape
 from pathlib import Path
 from unittest.mock import patch
 
@@ -77,6 +78,43 @@ class OfficialEventHubTests(unittest.TestCase):
         self.assertIn("sitemap.xml", files)
         self.assertNotIn("official-events.html", files["sitemap.xml"])
         self.assertNotIn("static.cloudflareinsights.com", official)
+
+    def test_jumps_group_all_reviewed_links_without_losing_existing_card_anchors(self):
+        items, reviewed = official_event_links(ROOT)
+        body = event_finder_body(items, reviewed)
+        areas = {item["municipality"] for item in items}
+        self.assertEqual(body.count('href="#guide_'), len(areas))
+        self.assertEqual(body.count('href="#event_areas"'), len(areas))
+        for area in areas:
+            region = [item for item in items if item["municipality"] == area]
+            target = "guide_" + region[0]["id"]
+            self.assertEqual(body.count(f'href="#{target}"'), 1)
+            self.assertEqual(body.count(f'id="{target}"'), 1)
+            part = body.split(f'id="{target}"', 1)[1].split("</section>", 1)[0]
+            self.assertEqual(part.count('class="card event-source-card"'), len(region))
+            for item in region:
+                self.assertIn(f'id="{item["id"]}"', part)
+                self.assertEqual(body.count(f'href="{escape(item["url"])}"'), 1)
+                self.assertIn(f'aria-label="公式イベント案内を確認する：{escape(item["name"])}"', part)
+
+    def test_alternatives_never_target_missing_guides_or_accept_arbitrary_destinations(self):
+        args = official_event_links(ROOT)
+        empty = event_finder_body(*args)
+        for value in ["trip-", "travel.html#", "travel-budget.", "nearby.html", "event-plan"]:
+            self.assertNotIn(value, empty)
+        limited = event_finder_body(*args, day_trips={"akashi-science-park-family-day-trip"},
+                                    nearby=True, budget=True)
+        self.assertIn('href="trip-akashi-science-park-family-day-trip.html"', limited)
+        self.assertNotIn("trip-himeji-", limited)
+        self.assertIn("travel.html#travel-day", limited)
+        self.assertNotIn("#travel-overnight", limited)
+        self.assertIn("nearby.html", limited)
+        self.assertIn("travel-budget.html#budget-costs", limited)
+        self.assertNotIn("rakuten", limited)
+        self.assertNotIn("unreviewed", event_finder_body(*args, day_trips={"unreviewed"}))
+        overnight = event_finder_body(*args, overnight=True)
+        self.assertIn("travel.html#travel-overnight", overnight)
+        self.assertNotIn("travel.html#travel-day", overnight)
 
 
 if __name__ == "__main__":

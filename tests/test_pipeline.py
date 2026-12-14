@@ -519,6 +519,18 @@ class CollectionTests(Workspace):
 
 
 class SiteTests(Workspace):
+    def test_event_list_links_to_directory_only_when_available(self):
+        link = 'href="official-events.html#event_areas"'
+        for available in [True, False]:
+            with self.subTest(directory=available):
+                if not available:
+                    (self.root / "data/official_event_links.json").unlink()
+                manifest = build(self.root, NOW)
+                self.assertEqual("official-events.html" in manifest["files"], available)
+                events = (self.root / "docs/events.html").read_text(encoding="utf-8")
+                self.assertEqual(link in events, available)
+                validate_site(self.root / "docs")
+
     def test_about_is_reachable_from_every_generated_page(self):
         manifest = build(self.root, NOW)
         self.assertIn("about.html", manifest["files"])
