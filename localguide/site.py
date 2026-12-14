@@ -91,7 +91,8 @@ p { margin: .65rem 0; }
 .muted, .source-credit { color: var(--muted); font-size: .88rem; }
 .source-credit { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: .7rem; }
 .source-details { margin-top: .6rem; font-size: .88rem; }
-.source-details summary { color: var(--brand); cursor: pointer; font-weight: 700; }
+.source-details summary { color: var(--brand); cursor: pointer; font-weight: 700; min-height: 44px; padding-block: .65rem; }
+.breadcrumbs a { display: inline-flex; min-height: 44px; align-items: center; }
 .source-details ul { padding-left: 1.15rem; overflow-wrap: anywhere; }
 .source-details li + li { margin-top: .65rem; }
 .ad-notice { font-weight: 800; padding: .45rem .75rem; margin: .65rem 0; background: #fff9e8; border: 1px solid #dfc995; border-radius: 8px; }
