@@ -19,7 +19,7 @@
       "type": "自然体験・屋内外",
       "official_url": "https://www.city.kakogawa.lg.jp/soshikikarasagasu/chiikishinkobu/mitorofurutsupaku/1415852687342.html",
       "idea": "芝すべりや広場での外遊びに、植物を楽しめる屋内のグラスハウスを組み合わせられる場所です。",
-      "before_you_go": "グラスハウスや飲食店は園内と休業日が異なります。隣接する観光果樹園とは別施設なので混同しないでください。"
+      "before_you_go": "園内とグラスハウス、飲食店では営業日や時間が異なる場合があります。芝すべりと屋内見学を組み合わせる日は、それぞれの営業案内を確認してください。"
     },
     {
       "id": "hiokayama-park",
@@ -45,8 +45,8 @@
       "municipality": "加古川市",
       "type": "屋内施設・学び",
       "official_url": "https://www.city.kakogawa.lg.jp/shiseijoho/kakogawashinoshisetsu/kyoiku_bunkashisetsu/1416287804503.html",
-      "idea": "屋内のあそびひろばと図書室を組み合わせ、天候に左右されにくいお出かけ先にできます。",
-      "before_you_go": "展示室と図書室は休館日や臨時休室が異なることがあります。利用日を確認してください。"
+      "idea": "屋内の「あそびのひろば」と2階の図書室を組み合わせると、雨の日も過ごしやすそうです。",
+      "before_you_go": "市の案内では「多木化学海洋文化センター」とも表記されています。展示室と図書室の利用時間、休館日をご確認ください。"
     },
     {
       "id": "onaka-ruins-park",
@@ -55,7 +55,7 @@
       "type": "公園・歴史",
       "official_url": "https://www.town.harima.lg.jp/kyodoshiryokan/kanko/kyodoshiryokan/kodainomura.html",
       "idea": "公園内を歩きながら、地域の歴史にも触れられる候補です。",
-      "before_you_go": "入園料と駐車場料金は別の条件です。休園日も町の公式案内で確かめてください。"
+      "before_you_go": "町の施設案内により利用時間や駐車料金の記載が異なります。出発前に施設へ最新の開園時間・休園日・駐車料金をご確認ください。"
     },
     {
       "id": "ishigatani-park",
@@ -82,7 +82,7 @@
       "type": "公園・ピクニック",
       "official_url": "https://www.city.kakogawa.lg.jp/soshikikarasagasu/kensetsubu/koenryokuchika/toshikeikaku/park/45740.html",
       "idea": "緑に囲まれた芝生広場でのピクニックや、体を動かす時間の候補になる公園です。",
-      "before_you_go": "テニスコートやグラウンドなどの運動施設は、利用条件・予約・料金を個別にお確かめください。"
+      "before_you_go": "芝生広場で過ごす場合と運動施設を使う場合で準備が変わります。テニスコートやグラウンドの照明は有料です。利用資格・予約方法も確認してください。"
     }
   ]
 }
