@@ -87,6 +87,40 @@ class LiveSiteSmokeTests(unittest.TestCase):
                 self.assertTrue(local_reference_errors(
                     "/", '<a href="/' + missing + '">bad</a>', expected))
 
+    def test_budget_title_follows_generated_page_and_requires_current_controls(self):
+        with tempfile.TemporaryDirectory() as t:
+            docs = Path(t) / "docs"
+            docs.mkdir()
+            name = "travel-budget.html"
+            page = self.page("/travel-budget.html").replace(
+                "<title>はりまよりみち</title>", "<title>現在の旅行費用計算タイトル</title>")
+            (docs / name).write_text(page, encoding="utf-8")
+            def inspect(html):
+                return check(name, t, {name}, lambda _: (html.encode(), {"Content-Type": "text/html"}))
+            self.assertEqual(inspect(page), [])
+            self.assertTrue(any("公開タイトル" in e for e in inspect(
+                page.replace("現在の旅行費用計算タイトル", "古い名称"))))
+            self.assertTrue(any("主要な表示内容" in e for e in inspect(
+                page.replace('id="budget-room-limit"', ""))))
+
+    def test_nearby_current_cards_and_home_preview_must_match(self):
+        with tempfile.TemporaryDirectory() as t:
+            docs = Path(t) / "docs"
+            docs.mkdir()
+            for route, name, cls, attr in (
+                    ("/", "index.html", "nearby-preview-card", ""),
+                    ("/nearby.html", "nearby.html", "nearby-card", ' id="park"')):
+                with self.subTest(name=name):
+                    card = '<article class="card ' + cls + '"' + attr + '><p>確認後の本文</p></article>'
+                    page = self.page(route).replace("</body>", card + "</body>")
+                    (docs / name).write_text(page, encoding="utf-8")
+                    def inspect(html):
+                        return check(name, t, {name}, lambda _: (html.encode(), {"Content-Type": "text/html"}))
+                    self.assertEqual(inspect(page), [])
+                    for remote in (page.replace("確認後の本文", "古い本文"), page.replace(card, ""),
+                                   page.replace(card, card + card)):
+                        self.assertTrue(any("近場施設カード" in e for e in inspect(remote)))
+
     def test_trip_related_section_requires_matching_live_markup(self):
         with tempfile.TemporaryDirectory() as t:
             docs = Path(t) / "docs"
