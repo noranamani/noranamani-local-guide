@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from .core import GuideError, read_json, safe_url
+from .core import GuideError, JST, read_json, safe_url
 from .validation import inspect_text
 
 OFFICIAL_HOSTS = frozenset({
@@ -85,8 +85,40 @@ def _official_card(item):
     )
 
 
+def winter_planning(links, now, *, budget, overnight):
+    """Point only to reviewed cards present in this build."""
+    if now.astimezone(JST).month not in (12, 1):
+        return ""
+    choices = (
+        ("akashi-astronomy", "明石の天文科学館", "特別開館日の入館時間、投影の整理券、駐車場の利用可否を確認。車を置けない日は駅からの行き方も調べておきましょう。"),
+        ("himeji-exhibit", "姫路科学館の展示", "展示期間と休館日を照らし合わせます。特別展示室と常設展示、プラネタリウムは料金を分けて確認しましょう。"),
+        ("kakogawa-newsletter", "広報かこがわ", "親子向けの工作やおはなし会は、参加する月と前月の広報を確認。対象年齢、保護者の同伴、申込開始日と持ち物がポイントです。"),
+    )
+    present = {entry["id"] for entry in links}
+    rows = [f'<li><a href="#{key}">{name}の案内へ</a><p>{hint}</p></li>'
+            for key, name, hint in choices if key in present]
+    if not rows:
+        return ""
+    paths = []
+    if budget:
+        paths.append('<a href="travel-budget.html#budget-costs">交通費・入場料を家族分で試算</a>')
+    if overnight:
+        paths.append('<a href="travel.html#travel-overnight">1泊する場合の行き先を比較</a>')
+    return (
+        '<section class="notice" aria-labelledby="winter-plan">'
+        '<h2 id="winter-plan" tabindex="-1">冬休み・年末年始の親子のおでかけ</h2>'
+        '<p>まず行きたい日を決めて、当日の開館と予約方法を確認します。'
+        'お正月の特別開館の前後には、普段と違う休館日が入ることもあります。</p>'
+        '<ul>' + "".join(rows) + '</ul>'
+        '<p>日帰りと1泊で迷ったら、往復の交通費と家族全員の入場料を先に計算。'
+        '泊まる場合は、食事や子ども料金を含む宿泊総額が予算に収まるか比べてください。</p>'
+        + ('<div class="event-paths">' + "".join(paths) + '</div>' if paths else '') +
+        '</section>'
+    )
+
+
 def event_finder_body(links, reviewed_on, curated_cards="", community_section="", *,
-                      day_trips=(), nearby=False, overnight=False, budget=False):
+                      day_trips=(), nearby=False, overnight=False, budget=False, winter=""):
     """Render verified local entries separately from outbound official directories."""
     curated_section = (
         '<section class="home-section" aria-label="個別の開催情報">'
@@ -135,5 +167,5 @@ def event_finder_body(links, reviewed_on, curated_cards="", community_section=""
         '<p class="listing-lead__disclaimer">当サイトがイベント日程や空席を自動取得・転載しているわけではありません。'
         '日付・料金・対象・予約条件・中止は各主催者の最新の案内をご確認ください。</p>'
         f'<p class="muted">リンクの最終編集確認日：{escape(reviewed_on, quote=True)}</p>'
-        '</section>' + "".join(sections) + community_section
+        '</section>' + winter + "".join(sections) + community_section
     )

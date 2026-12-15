@@ -136,6 +136,8 @@ BUDGET_STYLE = """
 .budget-lodging [data-over=true] strong { color: #972f20; }
 .budget-lodging .budget-links { display: flex; gap: .5rem 1rem; flex-wrap: wrap; }
 .budget-lodging .budget-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; text-underline-offset: .18em; }
+#budget-destinations summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 700; }
+#budget-destinations ul { display: block; padding-left: 1.3rem; overflow-wrap: anywhere; }
 #budget-costs, #budget-result-title, #budget-lodging { scroll-margin-top: 6rem; }
 @media (max-width: 770px) {
  .budget-layout { grid-template-columns: minmax(0, 1fr); }
@@ -510,12 +512,22 @@ def comparison_panel():
     )
 
 
-def lodging_panel(overnight, day_trip):
+def lodging_panel(overnight, day_trip, lodging_articles=()):
     links = []
     if overnight:
         links.append('<a href="travel.html#travel-overnight">宿泊プランを比較する →</a>')
     if day_trip:
         links.append('<a href="travel.html#travel-day">日帰りで探す →</a>')
+    destinations = ""
+    if overnight and lodging_articles:
+        rows = "".join(f'<li><a href="{escape(filename)}#lodging-info">{escape(title)}</a></li>'
+                       for filename, title in lodging_articles)
+        destinations = (
+            '<details id="budget-destinations"><summary>行き先別に宿泊先を探す（広告・PRを含む記事）</summary>'
+            '<p>各旅行記事の宿泊案内へ移動します。入力した予算や人数は引き継ぎません。'
+            '予約先で日付と人数を指定し、表示された総額と比べてください。</p>'
+            '<ul class="budget-links">' + rows + '</ul></details>'
+        )
     return (
         '<div id="budget-lodging" class="budget-lodging">'
         '<h3>宿泊にいくら使える？</h3>'
@@ -531,12 +543,12 @@ def lodging_panel(overnight, day_trip):
         '食事、税・サービス料を含む同じ条件で総額をご確認ください。食事付きなら食費の重複にご注意ください。</p>'
         + ('<div class="budget-links">' + ''.join(links) + '</div>'
            '<p class="budget-muted">旅行記事には広告・PRを含む場合があります。</p>' if links else '')
-        + '<p><a href="#budget-result-title">旅行全体の試算を見る ↓</a></p></div>'
+          + destinations + '<p><a href="#budget-result-title">旅行全体の試算を見る ↓</a></p></div>'
     )
 
 
 def budget_body(travel_available=True, nearby_available=True, example_ids=(), *,
-                overnight=False, day_trip=False):
+                overnight=False, day_trip=False, lodging_articles=()):
     persons = "".join(
         _number_input("count-" + key, label + "（人）", str(default))
         for key, label, default in FARE_CATEGORIES
@@ -579,7 +591,8 @@ def budget_body(travel_available=True, nearby_available=True, example_ids=(), *,
         + _number_input("other-tickets", "別施設の入場料（合計・円）", "")
         + _number_input("other", "お土産・雑費（合計・円）", "")
         + _number_input("target", "目標予算（任意・円）", "")
-        + '</div>' + lodging_panel(travel_available and overnight, travel_available and day_trip) + '</fieldset>'
+        + '</div>' + lodging_panel(travel_available and overnight, travel_available and day_trip,
+                                   lodging_articles) + '</fieldset>'
         '<section class="budget-panel" aria-labelledby="budget-tickets-title">'
         '<h2 id="budget-tickets-title">3. 施設の入場料・割引（任意）</h2>'
         '<p class="budget-muted">1施設分の入場料を人数別に計算。'

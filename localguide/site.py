@@ -14,12 +14,12 @@ from .core import GuideError, active_occurrences, atomic_json, read_json, safe_u
 from .normalize import identifier
 from .page_places import qualified_places, sustained_listing
 from .validation import inspect_text, publishable, validate_data, validate_config
-from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides, related_travel_guides
+from .travel_guides import reviewed_guides, travel_filename, guide_card, guide_body, search_eligible, travel_selection, home_travel_guides, related_travel_guides, approved_affiliate_html
 from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
 from .nearby_guides import (NEARBY_IMAGES, NEARBY_MAX_REVIEW_DAYS, NEARBY_MIN_SPOTS,
                             reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards)
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
-from .official_event_hub import official_event_links, event_finder_body
+from .official_event_hub import official_event_links, event_finder_body, winter_planning
 from .community_event_sources import reviewed_community_event_sources, community_event_section
 from .curated_events import public_curated_events, curated_event_cards
 from .search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT, verification_origin
@@ -917,6 +917,8 @@ def create_files(root, now):
     add("about.html", "このサイトについて",
         "はりまよりみちの運営案内、掲載情報の確認方法、広告・PR、プライバシーと外部サービスについてご案内します。",
         about_content(url), False)
+    has_overnight = any(len(g["days"]) > 1 for g in travel_guides)
+    winter = winter_planning(official_links, now, budget=True, overnight=has_overnight)
     if official_links:
         add("official-events.html", "地域のイベント情報を探す",
             "播磨地域の自治体等の公式イベント案内と、独立した民間のイベント情報サイトを分けて紹介します。",
@@ -924,15 +926,17 @@ def create_files(root, now):
                               curated_event_cards(curated),
                               community_event_section(community_links, community_reviewed_on),
                               day_trips={g["id"] for g in travel_guides if len(g["days"]) == 1},
-                              overnight=any(len(g["days"]) > 1 for g in travel_guides),
-                              nearby=bool(nearby), budget=True), False)
+                              overnight=has_overnight, nearby=bool(nearby),
+                              budget=True, winter=winter), False)
 
-    has_overnight = any(len(g["days"]) > 1 for g in travel_guides)
     has_day_trip = any(len(g["days"]) == 1 for g in travel_guides)
+    lodging_articles = [(travel_filename(g), g["title"]) for g in travel_guides
+                        if len(g["days"]) > 1 and search_eligible(g, now) and approved_affiliate_html(g)]
     add("travel-budget.html", "家族旅行の費用計算｜宿泊費の目安と2つのプランを比較",
         "交通費・食費・入場料・割引を入力し、家族旅行の総額と1人分を無料で試算。予算から宿泊に使える総額と1室1泊の目安を逆算し、2つのプランを比較できます。",
         budget_body(bool(travel_guides), bool(nearby), {g["id"] for g in travel_guides},
-                    overnight=has_overnight, day_trip=has_day_trip), tool_indexable)
+                    overnight=has_overnight, day_trip=has_day_trip,
+                    lodging_articles=lodging_articles), tool_indexable)
 
     cards = "".join(event_content(e, sources, now) for e in events)
     place_cards = "".join(place_content(p, sources) for p in places)
@@ -1014,6 +1018,9 @@ def create_files(root, now):
                     '公式情報と利用条件が確認できたものからご案内します。</p>'
                     + ('<p><a href="official-events.html">自治体などの公式イベント案内を探す →</a></p>'
                        if official_links else '') + '</div></section>')
+    if winter:
+        content += ('<p class="event-paths"><a href="official-events.html#winter-plan">'
+                    '冬休み・年末年始に親子で出かける前の確認ポイント →</a></p>')
     if not events and not places and not travel_guides:
         content += ('<section class="notice"><h2>掲載準備中です</h2>'
                     '<p>現在、公開できる確認済みの情報はありません。'

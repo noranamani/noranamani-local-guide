@@ -191,6 +191,15 @@ def check(name, root, expected, loader=fetch):
             errors.append("GA4タグが欠落・重複: " + name)
         if name == "about.html" and GA4_TAG in local_html and "Google Analyticsオプトアウトアドオン" not in html:
             errors.append("GA4プライバシー説明が不足: " + name)
+        # Compare the seasonal and budget paths against this build, including
+        # their removal after the season or the review window.
+        if name in {"index.html", "official-events.html", "travel-budget.html"}:
+            for pattern in (r'href="official-events\.html#winter-plan"',
+                            r'<section class="notice" aria-labelledby="winter-plan">.*?</section>',
+                            r'<details id="budget-destinations">.*?</details>'):
+                if re.findall(pattern, local_html, re.S) != re.findall(pattern, html, re.S):
+                    errors.append("季節案内・宿泊導線が生成物と一致しません: " + name)
+                    break
         # The original owner-issued anchors must survive the production build.
         # Compare markup without following or loading any advertising link.
         if name.startswith("trip-"):
