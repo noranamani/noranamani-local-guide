@@ -26,6 +26,18 @@ class InputIDs(HTMLParser):
 
 
 class TravelBudgetTests(unittest.TestCase):
+    def test_destination_shortcuts_only_for_available_overnight_articles(self):
+        rows = [("trip-demo.html", "家族で行く <A> & B")]
+        for available, overnight in ((False, True), (True, False)):
+            self.assertNotIn("budget-destinations", budget_body(
+                available, overnight=overnight, lodging_articles=rows))
+        self.assertNotIn("budget-destinations", budget_body(True, overnight=True))
+        html = budget_body(True, overnight=True, lodging_articles=rows)
+        self.assertIn('href="trip-demo.html#lodging-info"', html)
+        self.assertIn("家族で行く &lt;A&gt; &amp; B", html)
+        self.assertIn("広告・PRを含む記事", html)
+        self.assertNotIn("afl.rakuten", html)
+
     def test_accessible_markup_and_no_assumed_discounts(self):
         body = budget_body()
         parser = InputIDs()

@@ -10,6 +10,21 @@ from scripts.live_site_probe import (
 
 
 class LiveSiteSmokeTests(unittest.TestCase):
+    def test_current_winter_and_lodging_paths_are_checked_in_actual_html(self):
+        from scripts import live_site_probe as probe
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        for name, panel in (("index.html", '<a href="official-events.html#winter-plan">冬</a>'),
+                            ("official-events.html", '<section class="notice" aria-labelledby="winter-plan">冬</section>'),
+                            ("travel-budget.html", '<details id="budget-destinations">宿</details>')):
+            with TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "docs").mkdir()
+                meta = '<meta name="robots" content="noindex,follow">'
+                (root / "docs" / name).write_text(meta + panel, encoding="utf-8")
+                errors = probe.check(name, root, set(), loader=lambda _: (meta.encode(), {"Content-Type": "text/html"}))
+                self.assertIn("季節案内・宿泊導線", str(errors))
+
     def page(self, route):
         return ('<html><head><title>はりまよりみち</title>'
                 '<meta name="robots" content="noindex,follow"></head><body>'

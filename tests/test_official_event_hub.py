@@ -3,12 +3,13 @@ import copy
 import json
 import tempfile
 import unittest
+from datetime import datetime
 from html import escape
 from pathlib import Path
 from unittest.mock import patch
 
 from localguide.core import GuideError, now_jst
-from localguide.official_event_hub import event_finder_body, official_event_links
+from localguide.official_event_hub import event_finder_body, official_event_links, winter_planning
 from localguide.site import create_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +97,30 @@ class OfficialEventHubTests(unittest.TestCase):
                 self.assertIn(f'id="{item["id"]}"', part)
                 self.assertEqual(body.count(f'href="{escape(item["url"])}"'), 1)
                 self.assertIn(f'aria-label="公式イベント案内を確認する：{escape(item["name"])}"', part)
+
+    def test_winter_uses_present_directory_cards_and_no_unreviewed_links(self):
+        now = datetime.fromisoformat("2026-12-15T11:00:00+09:00")
+        self.assertEqual(winter_planning([], now, budget=True, overnight=True), "")
+        partial = winter_planning([{"id":"akashi-astronomy"}], now, budget=False, overnight=False)
+        self.assertIn('href="#akashi-astronomy"', partial)
+        for omitted in ["http", "himeji-exhibit", "travel.html", "travel-budget", "rakuten"]:
+            self.assertNotIn(omitted, partial)
+
+    def test_winter_is_bounded_by_local_month(self):
+        links, reviewed = official_event_links(ROOT)
+        for stamp, show in (("2026-11-30T14:59:59+00:00", False),
+                            ("2026-11-30T15:00:00+00:00", True),
+                            ("2027-01-31T14:59:59+00:00", True),
+                            ("2027-01-31T15:00:00+00:00", False)):
+            panel = winter_planning(links, datetime.fromisoformat(stamp), budget=True, overnight=True)
+            guide = event_finder_body(links, reviewed, winter=panel)
+            self.assertEqual('id="winter-plan"' in guide, show)
+            if show:
+                for key in ("akashi-astronomy", "himeji-exhibit", "kakogawa-newsletter"):
+                    self.assertIn(f'href="#{key}"', guide)
+                    self.assertIn(f'id="{key}"', guide)
+                self.assertIn('href="travel-budget.html#budget-costs"', panel)
+                self.assertIn('href="travel.html#travel-overnight"', panel)
 
     def test_alternatives_never_target_missing_guides_or_accept_arbitrary_destinations(self):
         args = official_event_links(ROOT)
