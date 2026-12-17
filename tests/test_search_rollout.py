@@ -3,9 +3,12 @@ import json
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from datetime import date, datetime, time, timedelta, timezone
+from html import escape
 from pathlib import Path
+from unittest.mock import patch
 
-from localguide.core import now_jst, parse_time
+from localguide.core import JST, now_jst, parse_time
 from localguide.site import canonical_url, create_files, evergreen_nearby_indexable, validate_site
 from localguide.core import GuideError
 from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
@@ -99,6 +102,47 @@ class SearchRolloutTests(unittest.TestCase):
         self.assertIn('aria-labelledby="related-sites-title"', home)
         self.assertIn("同じ運営者", home)
         self.assertNotIn("noranamani.github.io", home)
+
+    def test_nearby_review_rollover_only_changes_search_visibility(self):
+        # Exercise the real review date, cards and rendered sitemap. Give only
+        # the directory age check a boundary clock so future CSV refreshes do
+        # not invalidate this test. Do not write or renew any review record.
+        path = ROOT / "data/nearby_spots.json"
+        original = path.read_bytes()
+        data = json.loads(original)
+        day = date.fromisoformat(data["reviewed_on"]) + timedelta(days=61)
+        cutoff = datetime.combine(day, time.min, JST).astimezone(timezone.utc)
+        snapshot_time = now_jst()
+
+        def render(instant):
+            def at_boundary(root, now, nearby, **options):
+                return evergreen_nearby_indexable(root, instant, nearby, **options)
+
+            with patch("localguide.site.evergreen_nearby_indexable", side_effect=at_boundary):
+                files, _ = create_files(ROOT, snapshot_time)
+            urls = {node.text for node in ET.fromstring(files["sitemap.xml"]).iter(
+                "{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+            return files, urls
+
+        before, old = render(cutoff - timedelta(microseconds=1))
+        after, new = render(cutoff)
+        self.assertEqual(old - new, {SITE + "/nearby"})
+        self.assertEqual(new - old, set())
+        self.assertTrue({SITE + "/", SITE + "/travel-budget"} <= new)
+        self.assertIn('name="robots" content="index,follow"', before["nearby.html"])
+        self.assertIn(f'rel="canonical" href="{SITE}/nearby"', before["nearby.html"])
+        page = after["nearby.html"]
+        self.assertIn('name="robots" content="noindex,follow"', page)
+        self.assertNotIn('rel="canonical"', page)
+        self.assertEqual(before["nearby.html"].split("<body", 1)[1], page.split("<body", 1)[1])
+        self.assertEqual(page.count('class="card nearby-card"'), len(data["items"]))
+        for item in data["items"]:
+            self.assertIn(f'id="{item["id"]}"', page)
+            self.assertIn(f'href="{escape(item["official_url"], quote=True)}"', page)
+        self.assertEqual(before.keys(), after.keys())
+        changed = {name for name in before if before[name] != after[name]}
+        self.assertEqual(changed - {".guide-manifest.json"}, {"nearby.html", "sitemap.xml"})
+        self.assertEqual(path.read_bytes(), original)
 
     def test_nonrecent_or_future_nearby_reviews_not_indexable(self):
         with tempfile.TemporaryDirectory() as temp:
