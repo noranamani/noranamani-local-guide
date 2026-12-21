@@ -123,7 +123,7 @@ def reviewed_nearby(root):
     return items
 
 
-def nearby_cards(items):
+def nearby_cards(items, reviews=None):
     """Escape all fields, expose unknown prices, and link to original sources."""
     cards = []
     for item in items:
@@ -133,12 +133,17 @@ def nearby_cards(items):
         idea = escape(item["idea"], quote=True)
         caution = escape(item["before_you_go"], quote=True)
         url = escape(item["official_url"], quote=True)
+        stamp = ""
+        if reviews is not None:
+            row = reviews[item["id"]]
+            stamp = (f'<p class="muted">編集確認日 {row.checked}　確認期限 {row.deadline}</p>'
+                     if row.checked else '<p class="muted">掲載情報を再確認中です</p>')
         cards.append(
             f'<article class="card nearby-card" id="{escape(item["id"], quote=True)}">'
             + nearby_image(item["id"]) + '<div class="nearby-card__body">'
             f'<p class="nearby-card__meta"><span class="tag">{municipality}</span> '
             f'<span class="tag">{category}</span></p>'
-            f'<h2>{name}</h2>'
+            f'<h2>{name}</h2>{stamp}'
             f'<p>{idea}</p>'
             f'<p><strong>出かける前に</strong>：{caution}</p>'
             '<p class="muted">料金・営業時間・年齢条件：施設ごとに公式案内で確認</p>'
@@ -148,8 +153,20 @@ def nearby_cards(items):
     return "".join(cards)
 
 
-def nearby_page_body(items, reviewed_on):
+def nearby_page_body(items, reviewed_on, reviews=None):
     reviewed = escape(reviewed_on, quote=True)
+    if reviews and any(r.renewed or r.state == "invalid" for r in reviews.values()):
+        # Surface the dates per card only after a real transition. Keep all existing anchors.
+        blocks = []
+        for current, label in ((True, "確認期限内の候補"), (False, "再確認が必要な候補")):
+            group = [t for t in items if reviews[t["id"]].current == current]
+            if group:
+                blocks.append(f'<section><h2>{label}</h2><div class="cards nearby-grid">'
+                              + nearby_cards(group, reviews) + '</div></section>')
+        content = '</section>' + ''.join(blocks)
+    else:
+        content = (f'<p class="muted">公式リンクの最終編集確認日：{reviewed}</p>'
+                   '</section><div class="cards nearby-grid">' + nearby_cards(items) + '</div>')
     return (
         nearby_image("hero", hero=True)
         + '<section class="listing-lead" aria-label="近場のよりみちの探し方">'
@@ -159,7 +176,5 @@ def nearby_page_body(items, reviewed_on):
         '<p class="listing-lead__disclaimer">掲載は定番の行き先候補です。'
         '今日の営業・開催イベント・混雑・無料利用を保証するものではありません。'
         '行く前に必ず施設の公式サイトで最新情報をお確かめください。</p>'
-        f'<p class="muted">公式リンクの最終編集確認日：{reviewed}</p>'
-        '</section><div class="cards nearby-grid">'
-        + nearby_cards(items) + '</div>'
+        + content
     )

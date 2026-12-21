@@ -19,6 +19,7 @@ from .travel_budget import BUDGET_STYLE, BUDGET_JS, budget_body
 from .nearby_guides import (NEARBY_IMAGES, NEARBY_MAX_REVIEW_DAYS, NEARBY_MIN_SPOTS,
                             reviewed_nearby, nearby_cards, nearby_page_body, nearby_preview_cards)
 from .nearby_facility_links import reviewed_facility_links, facility_links_section
+from .nearby_review import individual_reviews
 from .official_event_hub import official_event_links, event_finder_body, winter_planning
 from .community_event_sources import reviewed_community_event_sources, community_event_section
 from .curated_events import public_curated_events, curated_event_cards
@@ -685,6 +686,12 @@ def evergreen_nearby_indexable(root, now, nearby, *, max_age_days=NEARBY_MAX_REV
     except (ValueError, KeyError, TypeError, OSError):
         return False
     age = today - reviewed
+    if max_age_days is not None:
+        decisions = individual_reviews(root, nearby, now)
+        if decisions is not None:
+            # A mixed page is still one URL. No stale card may borrow another's approval.
+            return all(r.current and 0 <= (today - r.checked).days <= max_age_days
+                       for r in decisions.values())
     return timedelta(0) <= age and (max_age_days is None or age <= timedelta(days=max_age_days))
 
 
@@ -1079,7 +1086,7 @@ def create_files(root, now):
     if nearby:
         nearby_reviewed_on = read_json(root / "data/nearby_spots.json")["reviewed_on"]
         add("nearby.html", "近場のよりみちガイド", "加古川・明石・姫路・播磨町周辺の公園・屋内施設を独自編集で紹介。公式リンクで最新の利用条件を確認できます。",
-            nearby_page_body(nearby, nearby_reviewed_on)
+            nearby_page_body(nearby, nearby_reviewed_on, individual_reviews(root, nearby, now))
             + facility_links_section(himeji_facilities, himeji_reviewed_on), nearby_indexable)
     if places:
         places_listing = ('<section class="listing-lead" aria-label="施設の探し方">'
