@@ -8,6 +8,7 @@ from pathlib import Path
 from localguide.core import GuideError, JST, now_jst, parse_time, read_json
 from localguide.curated_events import event_state, read_curated_events
 from localguide.nearby_guides import NEARBY_MAX_REVIEW_DAYS, NEARBY_MIN_SPOTS, reviewed_nearby
+from localguide.nearby_review import individual_reviews
 from localguide.travel_guides import MAX_SEO_REVIEW_AGE, reviewed_guides
 
 REVIEW_AGE = timedelta(days=30)
@@ -43,6 +44,16 @@ def nearby_review(root, now):
     items = reviewed_nearby(root)
     if len(items) < NEARBY_MIN_SPOTS:
         return f"{len(items)}施設、検索対象の最低件数未満", False
+    reviews = individual_reviews(root, items, now)
+    if reviews is not None:
+        counts = Counter(r.state for r in reviews.values())
+        if counts["invalid"]:
+            raise GuideError("施設別の審査根拠・本文・画像・期限を確認してください")
+        lines = [f"{len(items)}施設、確認期限内 {counts['valid'] + counts['due_soon']}件、"
+                 f"期限切れ {counts['expired']}件（日本時間、当日含む）"]
+        for name, row in sorted(reviews.items()):
+            lines.append(f"{name} {row.deadline}まで {LABEL[row.state]}")
+        return " / ".join(lines), counts["valid"] != len(items)
     checked = date.fromisoformat(read_json(root / "data/nearby_spots.json")["reviewed_on"])
     age = timedelta(days=NEARBY_MAX_REVIEW_DAYS)
     status = review_status(checked, now.astimezone(JST).date(), age)

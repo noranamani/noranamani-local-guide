@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "records": [
+    {
+      "id": "gongen-park",
+      "content_sha256": "26d5ed640dd0419b39e7b05cd01ee6716cb8af1d89702dc1454ae117a7612d6e",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "mitoro-hill",
+      "content_sha256": "816903402c55099facd1fcee71ab3a32f9d931676c43481169b7e2bc65c110ef",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "hiokayama-park",
+      "content_sha256": "2e792a34f173da3533e5e7d7995af7bb32f17937578bf669b196c80490e79d3c",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "hamanomiya-park",
+      "content_sha256": "bc7c7fa14ac5a6b0d1d6bdd316c645dd4ed4098aad6fbf8e500995ff5221c3ed",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "kakogawa-marine-center",
+      "content_sha256": "d60eb6a01a6e1f3a813ca1c182157059f566fd7ab7cab16c8eb3d9317982c390",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "onaka-ruins-park",
+      "content_sha256": "7c0d03b8dcf186deded134b06209792dee9a062b252f340e45234ddbe1c7ecf1",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "ishigatani-park",
+      "content_sha256": "edb2ea227b795b0dac22236c582c0bfedef5cb773c95860a757b533582648383",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "kakurinji-park",
+      "content_sha256": "14040570761713805b1d30bcec166473bda1c6c17ab0583736681adb5434f6a7",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    },
+    {
+      "id": "shikata-east-park",
+      "content_sha256": "b49103ca91dc24912ae1479e83d24639133521cd0505320f9ab81d3f85d85127",
+      "reviewed_on": "2026-10-19",
+      "valid_through": "2026-12-18",
+      "owner_review": null
+    }
+  ]
+}
