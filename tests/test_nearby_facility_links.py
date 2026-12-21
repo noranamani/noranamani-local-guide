@@ -1,5 +1,6 @@
 """No-network review and rendered-HTML checks for Himeji official facility links."""
 import copy
+from datetime import date
 import json
 from pathlib import Path
 import tempfile
@@ -69,13 +70,22 @@ class HimejiOfficialFacilityLinkTests(unittest.TestCase):
         self.assertIn("専用駐車場はありません", html)
         self.assertEqual(facility_links_section([], None), "")
 
-    def test_merged_page_keeps_existing_nine_photos_and_reviewed_indexing(self):
-        files, _ = create_files(ROOT, now_jst())
+    def test_merged_page_keeps_nine_illustrations_and_respects_their_review_window(self):
+        now = now_jst()
+        files, _ = create_files(ROOT, now)
         near = files["nearby.html"]
         self.assertIn("姫路科学館", near)
         self.assertIn("姫路市立水族館", near)
         self.assertIn("姫路市立動物園", near)
-        self.assertIn('content="index,follow"', near)
+        rows = json.loads((ROOT / "data/nearby_reviews.json").read_text(encoding="utf-8"))["records"]
+        self.assertEqual(len(rows), 9)
+        in_window = all(date.fromisoformat(row["reviewed_on"]) <= now.date()
+                        <= date.fromisoformat(row["valid_through"]) for row in rows)
+        robots = "index,follow" if in_window else "noindex,follow"
+        self.assertIn(f'name="robots" content="{robots}"', near)
+        self.assertEqual('rel="canonical"' in near, in_window)
+        self.assertEqual('/nearby</loc>' in files["sitemap.xml"], in_window)
+        self.assertEqual(near.count('class="nearby-image__img"'), 10)
         self.assertEqual(near.count('class="card nearby-card"'), 9)
         self.assertEqual(near.count('class="card event-source-card"'), 3)
 
