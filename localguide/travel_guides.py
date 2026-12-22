@@ -357,7 +357,8 @@ def guide_body(guide, related=(), *, trail=None):
                      + affiliate_markup + '</div>' if picttext else
                      '<p class="travel-booking-reference">' + affiliate_markup + '</p>')
         parts.extend([
-            '<p><a href="travel-budget.html#budget-costs">予約の前に、家族全員の宿泊予算を逆算する →</a></p>',
+            '<p><a href="travel-budget.html#budget-costs">予約の前に、家族全員の宿泊予算を逆算する →</a>'
+            '　<a href="travel-budget.html#budget-room-options">1室と2室の料金差を比べる →</a></p>',
             '<section class="notice" id="lodging-info" aria-label="楽天トラベルの広告">',
             '<h2>' + escape(ad_heading) + '</h2>',
             '<p>' + escape(guide["lodging_note"]) + '</p>',
