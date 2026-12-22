@@ -136,7 +136,19 @@ BUDGET_STYLE = """
 .budget-lodging [data-over=true] strong { color: #972f20; }
 .budget-lodging .budget-links { display: flex; gap: .5rem 1rem; flex-wrap: wrap; }
 .budget-lodging .budget-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; text-underline-offset: .18em; }
-#budget-destinations summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 700; }
+#budget-destinations summary, #budget-room-options summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 700; }
+#budget-room-options { margin: .9rem 0; padding: 0 .8rem; border: 1px solid #aacaba; border-radius: 10px; background: #fff; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+#budget-room-options summary { color: #125c45; }
+#budget-room-options .quote-unit { display: inline; font-size: inherit; }
+#budget-room-options[open] summary { border-bottom: 1px solid #dfebe2; }
+#budget-room-options .budget-field { margin-block: .55rem; }
+#budget-room-options .budget-reset { min-height: 44px; font-size: .92rem; }
+#budget-room-options .budget-reset:disabled { cursor: default; background: #f5f6f3; color: #626b68; border-color: #ccd4d0; }
+#budget-quote-result { margin: .75rem 0; padding: .7rem; background: #f5f8f4; font-variant-numeric: tabular-nums; border-left: .25rem solid #29725d; font-weight: 700; }
+#budget-quote-result span { display: inline-block; margin-right: .4rem; }
+#budget-quote-result div + div { margin-top: .35rem; }
+#budget-quote-result div:last-child { color: #125c45; }
+#budget-quote-result[data-error=true] { color: #862a1e; border-color: #ac4027; }
 #budget-destinations ul { display: block; padding-left: 1.3rem; overflow-wrap: anywhere; }
 #budget-costs, #budget-result-title, #budget-lodging { scroll-margin-top: 6rem; }
 @media (max-width: 770px) {
@@ -266,6 +278,21 @@ BUDGET_JS = r"""
     return Math.floor(limit / (rooms * nights));
   }
 
+  // Quotes are tax-inclusive totals for the entire stay. A missing amount is never zero.
+  function compareRooms(one, first, second, limit) {
+    function quote(n, label) {
+      return n === null ? null : number(n, label, MAX_MONEY, true);
+    }
+    one = quote(one, "1室案");
+    first = quote(first, "1部屋目");
+    second = quote(second, "2部屋目");
+    var two = first === null || second === null ? null : quote(first + second, "2室の合計");
+    return {one: one, two: two, partial: (first === null) !== (second === null),
+      difference: one === null || two === null ? null : two - one,
+      oneLeft: limit === null || one === null ? null : limit - one,
+      twoLeft: limit === null || two === null ? null : limit - two};
+  }
+
   // Explicit snapshots, kept only in this page's JS memory. No persistence.
   function snapshotEstimate(data) {
     var result = calculateBudget(data);
@@ -287,6 +314,7 @@ BUDGET_JS = r"""
   if (typeof module !== "undefined" && module.exports) {
     module.exports.calculateBudget = calculateBudget;
     module.exports.roomLimit = roomLimit;
+    module.exports.compareRooms = compareRooms;
     module.exports.applyExample = applyExample;
     module.exports.snapshotEstimate = snapshotEstimate;
     module.exports.compareEstimates = compareEstimates;
@@ -349,6 +377,50 @@ BUDGET_JS = r"""
       if (perRoom !== null) { unit.textContent = "1室1泊あたり平均 " + yen(perRoom) + " まで（端数切り捨て）"; }
     } catch (error) { unit.textContent = error.message; }
   }
+  function showQuotes(limit, people) {
+    var result = el("budget-quote-result");
+    if (!result) { return; }
+    var one = el("budget-use-one"), two = el("budget-use-two");
+    one.disabled = two.disabled = true;
+    result.dataset.error = "false";
+    el("budget-quote-applied").textContent = "";
+    if (!people) {
+      result.textContent = "旅行費用の入力をご確認ください。";
+      return;
+    }
+    function summary(name, amount, left) {
+      return [name + " " + yen(amount), left === null ? ""
+        : left >= 0 ? "予算の残り " + yen(left) : "予算を " + yen(-left) + "超過"];
+    }
+    try {
+      var q = compareRooms(read("budget-quote-one"), read("budget-quote-first"), read("budget-quote-second"), limit);
+      var lines = [];
+      if (q.one !== null) { lines.push(summary("1室", q.one, q.oneLeft)); one.disabled = false; }
+      if (q.two !== null) { lines.push(summary("2室", q.two, q.twoLeft)); two.disabled = false; }
+      if (q.partial) { lines.push("2室の合計には両方の部屋の料金が必要です。"); }
+      if (q.difference !== null) {
+        lines.push(!q.difference ? "宿泊費は同額です。"
+          : (q.difference > 0 ? "1室" : "2室") + "の方が " + yen(Math.abs(q.difference)) + " 安くなります。");
+      }
+      result.textContent = lines.length ? people + "人分の宿泊費"
+        : "同じ人数・日程の見積もりを入力してください。";
+      lines.forEach(function (line) {
+        var row = document.createElement("div");
+        if (Array.isArray(line)) {
+          line.forEach(function (part) {
+            if (!part) { return; }
+            var span = document.createElement("span");
+            span.textContent = part;
+            row.appendChild(span);
+          });
+        } else { row.textContent = line; }
+        result.appendChild(row);
+      });
+    } catch (error) {
+      result.dataset.error = "true";
+      result.textContent = error.message;
+    }
+  }
   function update() {
     var status = el("budget-alert");
     var outputs = ["total", "normal", "savings", "person", "fuel", "road",
@@ -367,6 +439,7 @@ BUDGET_JS = r"""
       el("budget-ticket-cost").textContent = yen(result.tickets);
       el("budget-other-cost").textContent = yen(result.other);
       showLodging(result.lodgingLimit);
+      showQuotes(result.lodgingLimit, result.people);
       el("budget-target-result").textContent = result.targetDifference === null
         ? "未設定" : (result.targetDifference >= 0
           ? "予算内・残り" + yen(result.targetDifference)
@@ -381,6 +454,7 @@ BUDGET_JS = r"""
       el("budget-target-result").textContent = "—";
       el("budget-lodging-limit").textContent = "入力を確認してください";
       el("budget-room-limit").textContent = error.message;
+      showQuotes(null, null);
       status.dataset.error = "true";
       status.textContent = error.message;
     }
@@ -434,6 +508,14 @@ BUDGET_JS = r"""
   function init() {
     var ticketToggle = el("budget-include-tickets");
     if (!ticketToggle) { return; }
+    function openQuotes() {
+      var quotes = el("budget-room-options");
+      if (quotes && window.location.hash === "#budget-room-options") { quotes.open = true; }
+    }
+    if (typeof window !== "undefined" && window.location && window.addEventListener) {
+      window.addEventListener("hashchange", openQuotes);
+      openQuotes();
+    }
     function changed() {
       el("budget-tickets").disabled = !ticketToggle.checked;
       update();
@@ -441,6 +523,20 @@ BUDGET_JS = r"""
     document.querySelectorAll(".budget-entry input").forEach(function (input) {
       input.addEventListener("input", update);
       input.addEventListener("change", changed);
+    });
+    ["one", "two"].forEach(function (key) {
+      var button = el("budget-use-" + key);
+      if (!button) { return; }
+      button.addEventListener("click", function () {
+        changed();
+        if (button.disabled) { return; }
+        var q = compareRooms(read("budget-quote-one"), read("budget-quote-first"), read("budget-quote-second"), null);
+        el("budget-stay").value = String(q[key]);
+        el("budget-rooms").value = key === "one" ? "1" : "2";
+        changed();
+        el("budget-quote-applied").textContent = el("budget-rooms").value + "室の宿泊費 " +
+          yen(q[key]) + " を反映しました。旅行全体の概算は " + el("budget-total").textContent + " です。";
+      });
     });
     Object.keys(EXAMPLES).forEach(function (key) {
       var button = el("budget-apply-" + key);
@@ -512,6 +608,25 @@ def comparison_panel():
     )
 
 
+def room_quotes():
+    return (
+        '<details id="budget-room-options"><summary>家族6人の宿泊費｜1室と2室を比較</summary>'
+        '<p>大人2人・子ども4人なら、全員で1室と、大人1人・子ども2人ずつの2室を比べてみましょう。'
+        'ほかの人数でも使えます。宿の定員、添い寝や大人の同室条件をご確認ください。</p>'
+        '<p class="budget-muted">同じ日程・食事条件で、子ども料金と税を含む<strong class="quote-unit">部屋ごとの全泊分</strong>を入力します。'
+        '2室案は、各部屋の料金を別々に入れてください。</p>'
+        + _number_input("quote-one", "1室案　全員で1部屋（円）", placeholder="全泊分")
+        + '<div class="budget-fields">'
+        + _number_input("quote-first", "2室案　1部屋目（円）", placeholder="全泊分")
+        + _number_input("quote-second", "2室案　2部屋目（円）", placeholder="全泊分")
+        + '</div><div id="budget-quote-result" role="status" aria-atomic="true">見積もりを入力してください。</div>'
+        '<p class="budget-muted">選ぶと上の宿泊費と部屋数を置き換えます。2室の場合は部屋同士の距離や、別々に予約する場合のキャンセル条件も確認しましょう。</p>'
+        '<div class="budget-links"><button type="button" id="budget-use-one" class="budget-reset" disabled>1室案を反映</button>'
+        '<button type="button" id="budget-use-two" class="budget-reset" disabled>2室案を反映</button></div>'
+        '<p id="budget-quote-applied" role="status"></p></details>'
+    )
+
+
 def lodging_panel(overnight, day_trip, lodging_articles=()):
     links = []
     if overnight:
@@ -541,6 +656,7 @@ def lodging_panel(overnight, day_trip, lodging_articles=()):
         '<strong id="budget-lodging-limit">—</strong><p id="budget-room-limit"></p></div>'
         '<p class="budget-muted">未入力の費用は含みません。宿泊先を比較するときは、子どもの料金、'
         '食事、税・サービス料を含む同じ条件で総額をご確認ください。食事付きなら食費の重複にご注意ください。</p>'
+        + room_quotes()
         + ('<div class="budget-links">' + ''.join(links) + '</div>'
            '<p class="budget-muted">旅行記事には広告・PRを含む場合があります。</p>' if links else '')
           + destinations + '<p><a href="#budget-result-title">旅行全体の試算を見る ↓</a></p></div>'
@@ -570,6 +686,7 @@ def budget_body(travel_available=True, nearby_available=True, example_ids=(), *,
         '<p class="budget-muted">入力内容はこの端末内だけで計算し、送信・保存しません。'
         '料金例を選ぶか、ご自身で金額を入力してください。未入力の費用は合計に含まれません。</p>'
         '<p><a href="#budget-costs">目標予算から宿泊費の上限を計算する ↓</a></p>'
+        '<p><a href="#budget-room-options">家族で1室と2室、どちらが安い？ 見積もりを比べる ↓</a></p>'
         '</div>' + example_panel(example_ids)
         + '<div class="budget-layout"><div class="budget-entry" aria-label="旅行費用の入力">'
         '<fieldset class="budget-panel"><legend>1. 一緒に旅行する人数</legend>'

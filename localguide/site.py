@@ -939,8 +939,8 @@ def create_files(root, now):
     has_day_trip = any(len(g["days"]) == 1 for g in travel_guides)
     lodging_articles = [(travel_filename(g), g["title"]) for g in travel_guides
                         if len(g["days"]) > 1 and search_eligible(g, now) and approved_affiliate_html(g)]
-    add("travel-budget.html", "家族旅行の費用計算｜宿泊費の目安と2つのプランを比較",
-        "交通費・食費・入場料・割引を入力し、家族旅行の総額と1人分を無料で試算。予算から宿泊に使える総額と1室1泊の目安を逆算し、2つのプランを比較できます。",
+    add("travel-budget.html", "家族旅行の費用計算｜車の交通費と1室・2室の宿泊費を比較",
+        "家族6人で1室に泊まる場合と2室に分かれる場合の料金差や、目標予算に収まるかを試算。人数を変えて、往復のガソリン代・高速代・食費・入場料を含む総額と1人分も無料で比較できます。",
         budget_body(bool(travel_guides), bool(nearby), {g["id"] for g in travel_guides},
                     overnight=has_overnight, day_trip=has_day_trip,
                     lodging_articles=lodging_articles), tool_indexable)
@@ -1066,7 +1066,7 @@ def create_files(root, now):
                    '<span>旅の記録と提案を区別して掲載</span></div>'
                    '<p class="listing-lead__disclaimer">営業時間・料金・宿泊条件は、'
                    '必ず各施設の公式サイトでご確認ください。</p></section>'
-                   '<p><a class="action-link action-link--secondary" href="travel-budget.html">旅行費用・割引を無料で計算する →</a></p>'
+                   '<p><a class="action-link action-link--secondary" href="travel-budget.html">車の交通費と家族の宿泊費を無料で計算する →</a></p>'
                    + travel_selection(travel_guides) +
                     '<section class="notice" aria-label="家族旅行の宿選びチェック">'
                     '<h2>家族4〜6人の宿泊先を比べるとき</h2>'

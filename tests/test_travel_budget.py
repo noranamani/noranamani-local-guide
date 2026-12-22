@@ -45,6 +45,12 @@ class TravelBudgetTests(unittest.TestCase):
         self.assertFalse(parser.duplicates)
         self.assertIn("budget-total", parser.ids)
         self.assertIn("budget-reset", parser.ids)
+        for field in ("room-options", "quote-one", "quote-first", "quote-second", "quote-result",
+                      "use-one", "use-two", "quote-applied"):
+            self.assertIn("budget-" + field, parser.ids)
+        self.assertIn("部屋ごとの全泊分", body)
+        self.assertIn("家族6人", body)
+        self.assertNotIn("afl.rakuten", body)
         for identifier in ("budget-room-result", "budget-lodging-limit", "budget-rooms", "budget-nights", "budget-room-limit"):
             self.assertIn(identifier, parser.ids)
         self.assertNotIn("travel.html#travel-overnight", body)
@@ -122,6 +128,17 @@ class TravelBudgetTests(unittest.TestCase):
         js = r"""
 const assert = require('node:assert/strict');
 const calculate = module.exports.calculateBudget;
+const rooms = module.exports.compareRooms;
+assert.deepEqual(rooms(36000, 14000, 17000, 33000), {
+  one:36000,two:31000,partial:false,difference:-5000,oneLeft:-3000,twoLeft:2000});
+assert.equal(rooms(null, 15000, 0, null).two, 15000);
+assert.equal(rooms(null, 15000, null, 20000).two, null);
+assert.equal(rooms(12000, null, 9000, 10000).partial, true);
+assert.equal(rooms(33000, 18000, 15000, null).difference, 0);
+assert.equal(rooms(33000, 18000, 17000, -500).twoLeft, -35500);
+assert.equal(rooms(33000, null, null, null).oneLeft, null);
+for (const v of [NaN,0.5,-1,Infinity,100000001]) assert.throws(()=>rooms(v,1,2,100));
+assert.throws(()=>rooms(null,80000000,30000000,100));
 function basic() {
   return {
     includeTickets: true,
