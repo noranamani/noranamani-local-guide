@@ -131,6 +131,8 @@ class FamilyTravelEditorialTests(unittest.TestCase):
             body = guide_body(guide)
             self.assertEqual(body.count('href="travel-budget.html#budget-costs"'),
                              int(guide["id"] in advertised))
+            self.assertEqual(body.count('href="travel-budget.html#budget-room-options"'),
+                             int(guide["id"] in advertised))
             if guide["id"] in advertised:
                 self.assertLess(body.index("travel-budget.html#budget-costs"),
                                 body.index('id="lodging-info"'))
