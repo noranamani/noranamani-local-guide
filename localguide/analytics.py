@@ -63,7 +63,7 @@ GA4_PRIVACY = (
 
 def analytics_tag(site_url, filename):
     if (verification_origin(site_url) and filename.endswith(".html")
-            and filename not in {"travel-budget.html", SEARCH_CONSOLE_FILE}):
+            and filename not in {"travel-budget.html", "404.html", SEARCH_CONSOLE_FILE}):
         return GA4_TAG
     return ""
 

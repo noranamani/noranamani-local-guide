@@ -38,7 +38,7 @@ class AnalyticsTests(unittest.TestCase):
                 self.assertIn('itemprop="name">ホーム</span>', content)
                 self.assertIn('itemprop="name">家族旅行</span>', content)
 
-    def test_production_all_content_except_budget_and_owner_file(self):
+    def test_production_all_content_except_budget_missing_and_owner_file(self):
         files, _ = create_files(ROOT, now_jst())
         self.assertEqual(GA4_ID, "G-MZ1SH2N3JH")
         self.assertEqual(files[SEARCH_CONSOLE_FILE], SEARCH_CONSOLE_CONTENT)
@@ -51,7 +51,7 @@ class AnalyticsTests(unittest.TestCase):
             if not name.endswith(".html") or name == SEARCH_CONSOLE_FILE:
                 continue
             with self.subTest(name=name):
-                self.assertEqual(content.count(GA4_TAG), 0 if name == "travel-budget.html" else 1)
+                self.assertEqual(content.count(GA4_TAG), 0 if name in {"travel-budget.html", "404.html"} else 1)
                 parser = Document()
                 parser.feed(without_approved_analytics(content, SITE, name))
                 parser.close()
@@ -71,7 +71,7 @@ class AnalyticsTests(unittest.TestCase):
             self.assertEqual(analytics_tag(origin, "index.html"), "")
             with self.assertRaises(GuideError):
                 without_approved_analytics(html, origin, "index.html")
-        for name in ("travel-budget.html", SEARCH_CONSOLE_FILE):
+        for name in ("travel-budget.html", "404.html", SEARCH_CONSOLE_FILE):
             self.assertEqual(analytics_tag(SITE, name), "")
             with self.assertRaises(GuideError):
                 without_approved_analytics(html, SITE, name)
