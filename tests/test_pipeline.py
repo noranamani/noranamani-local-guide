@@ -546,7 +546,9 @@ class SiteTests(Workspace):
                 content = (self.root / "docs" / name).read_text(encoding="utf-8")
                 header, footer = content.split('<footer class="site-footer">')
                 self.assertNotIn('href="about.html"', header)
-                self.assertIn('href="about.html"', footer)
+                # An error document can be served at any depth, including a missing subdirectory.
+                destination = "https://harima-yorimichi.pages.dev/about" if name == "404.html" else "about.html"
+                self.assertIn(f'href="{destination}"', footer)
                 self.assertIn("このサイトについて</a>", footer)
         about = (self.root / "docs/about.html").read_text(encoding="utf-8")
         self.assertIn('href="about.html" aria-current="page"', about)

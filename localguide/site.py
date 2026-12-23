@@ -24,6 +24,7 @@ from .official_event_hub import official_event_links, event_finder_body, winter_
 from .community_event_sources import reviewed_community_event_sources, community_event_section
 from .curated_events import public_curated_events, curated_event_cards
 from .search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT, verification_origin
+from .missing_page import NOT_FOUND
 from .analytics import analytics_tag, without_approved_analytics, GA4_PRIVACY
 
 
@@ -914,6 +915,7 @@ def create_files(root, now):
     # a static verification asset, never a public article or sitemap entry.
     if verification_origin(url):
         files[SEARCH_CONSOLE_FILE] = SEARCH_CONSOLE_CONTENT
+        files["404.html"] = NOT_FOUND
 
     def add(filename, title, description, body, indexable, *, heading_in_body=False):
         files[filename] = page(title, description, body, filename, url, indexable, nav,
@@ -1230,6 +1232,8 @@ def validate_site(output, site_url=None):
     expected = set(manifest["files"]) | {".guide-manifest.json"}
     if not {"index.html", "styles.css"} <= expected:
         raise GuideError("必須のトップページまたはCSSがありません")
+    if ("404.html" in expected) != bool(verification_origin(site_url)):
+        raise GuideError("404案内と配信先が一致しません")
     if {p.name for p in output.iterdir() if p.name != ".gitkeep"} != expected:
         raise GuideError("生成物とマニフェストが一致しません")
     documents = {}
@@ -1250,6 +1254,8 @@ def validate_site(output, site_url=None):
                 raise GuideError("Search Console確認ファイルが不正です")
             continue
         if filename.endswith(".html"):
+            if filename == "404.html" and path.read_bytes() != NOT_FOUND.encode("utf-8"):
+                raise GuideError("404案内の内容が不正です")
             document = Document()
             document.feed(without_approved_analytics(content, site_url, filename))
             document.close()
