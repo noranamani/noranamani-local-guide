@@ -7,6 +7,8 @@ discount or total booking quote is inferred from an unverified source.
 import json
 from html import escape
 
+from .breakfast import BREAKFAST_JS, BREAKFAST_STYLE, meal_panel
+
 FARE_CATEGORIES = (
     ("adult", "大人", 2),
     ("high", "高校生", 0),
@@ -81,7 +83,7 @@ def example_panel(guide_ids):
             '<p id="budget-example-status" role="status" aria-live="polite"></p></section>')
 
 
-BUDGET_STYLE = """
+BUDGET_STYLE = BREAKFAST_STYLE + """
 /* Family trip budget calculator: local component styles only. */
 .budget-intro { max-width: 72ch; margin: 0 0 1.3rem; }
 .budget-intro .budget-eyebrow { color: #256451; font-weight: 800; letter-spacing: .07em; }
@@ -162,7 +164,7 @@ BUDGET_STYLE = """
 }
 """
 
-BUDGET_JS = r"""
+BUDGET_JS = BREAKFAST_JS + r"""
 /* Offline cost calculator. Never fetches, stores or transmits user input. */
 (function () {
   "use strict";
@@ -687,7 +689,8 @@ def budget_body(travel_available=True, nearby_available=True, example_ids=(), *,
         '料金例を選ぶか、ご自身で金額を入力してください。未入力の費用は合計に含まれません。</p>'
         '<p><a href="#budget-costs">目標予算から宿泊費の上限を計算する ↓</a></p>'
         '<p><a href="#budget-room-options">家族で1室と2室、どちらが安い？ 見積もりを比べる ↓</a></p>'
-        '</div>' + example_panel(example_ids)
+        '</div>' + meal_panel(destinations=bool(travel_available and overnight and lodging_articles))
+        + example_panel(example_ids)
         + '<div class="budget-layout"><div class="budget-entry" aria-label="旅行費用の入力">'
         '<fieldset class="budget-panel"><legend>1. 一緒に旅行する人数</legend>'
         '<p class="budget-muted">年齢区分は入力の目安です。実際の施設料金区分とは異なることがあります。</p>'
