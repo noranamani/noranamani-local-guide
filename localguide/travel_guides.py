@@ -10,6 +10,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from .core import GuideError, parse_time, safe_url
+from .stay_checks import visit_for, visit_html
 from .travel_budget import example_anchor
 
 MAX_SEO_REVIEW_AGE = timedelta(days=90)
@@ -260,6 +261,7 @@ def guide_breadcrumbs(trail=None):
 
 def guide_body(guide, related=(), *, trail=None):
     affiliate_markup = approved_affiliate_html(guide)
+    visit = visit_for(guide)
     is_actual = guide.get("trip_basis") == "actual_trip"
     picttext = (guide.get("affiliate") or {}).get("type") == "manually_generated_picttext_html"
     day_trip = len(guide["days"]) == 1
@@ -290,6 +292,7 @@ def guide_body(guide, related=(), *, trail=None):
     jumps = ('<nav class="article-jump" aria-label="日程別に移動">' +
              "".join('<a href="#day-' + str(i) + '">' + str(i) + '日目の行程を見る →</a>'
                      for i in range(1, len(guide["days"]) + 1))
+             + ('<a href="#stay-six">6人分の観光費と部屋の例 →</a>' if visit else '')
              + '<a href="travel-budget.html">旅行費用を無料計算 →</a>'
              + ('<a href="travel-budget.html#' + example_anchor(guide["id"]) +
                 '">記事の入場料例から計算 →</a>' if example_anchor(guide["id"]) else '')
@@ -307,7 +310,9 @@ def guide_body(guide, related=(), *, trail=None):
         ad_notice,
         '<p>' + escape(guide["summary"]) + '</p>',
         '<p class="muted">' + escape(guide["origin"]) + '</p></section>',
-        '<section class="notice"><h2>掲載状況</h2><p>' + escape(status) + '</p></section>',
+        '<section class="notice"><h2>掲載状況</h2><p>' + escape(status) + '</p>'
+        + ('<p><strong>' + escape(visit.venue) + '</strong>　' + escape(visit.notice) +
+           ' <a href="#stay-six">日程と費用の確認へ</a></p>' if visit else '') + '</section>',
         '<h2>' + ("日帰りの訪問ルート" if is_actual and day_trip
                   else f"{len(guide['days'])-1}泊{len(guide['days'])}日の訪問ルート" if is_actual
                   else "日帰りの回り方案" if day_trip
@@ -335,6 +340,8 @@ def guide_body(guide, related=(), *, trail=None):
                 '" rel="noopener noreferrer">公式サイトで最新情報を見る ↗</a></article>',
             ])
         parts.append('</div></section>')
+    if visit:
+        parts.append(visit_html(visit))
     if affiliate_markup:
         area = {
             "https://travel.rakuten.co.jp/yado/hyogo/awaji.html": "淡路島エリア",
@@ -385,7 +392,8 @@ def guide_body(guide, related=(), *, trail=None):
         parts.append('<li>' + escape(note) + '</li>')
     parts.extend([
         '</ul></section>',
-        '<p class="muted">掲載した施設情報の確認日：' +
+        ('<p class="muted">元の旅程の確認日（6人分の試算と部屋の例を除く）：' if visit
+         else '<p class="muted">掲載した施設情報の確認日：') +
         escape(parse_time(guide["last_reviewed_at"]).date().isoformat()) +
         ('。この記事の訪問順は実際の家族旅行をもとにしています。'
          '施設の写真・第三者記事本文は転載していません。</p>'
