@@ -227,6 +227,17 @@ def check(name, root, expected, loader=fetch):
             related = re.compile(r'<section class="notice" aria-labelledby="related-travel-title">.*?</section>', re.S)
             if related.findall(local_html) != related.findall(html):
                 errors.append("関連記事の公開内容が生成物と一致しません: " + name)
+            # Related guides and ad tags can already match on the previous
+            # deployment. Check the dated notice, actual estimate and links
+            # in the same response, including removal during a rollback.
+            if "stay-six" in local_html or "stay-six" in html:
+                for pattern in (r'<section class="notice"><h2>掲載状況</h2>.*?</section>',
+                                r'<section id="stay-six"[^>]*>.*?</section>',
+                                r'<a href="#stay-six">.*?</a>',
+                                r'<a href="travel-budget\.html#budget-breakfast">.*?</a>'):
+                    if re.findall(pattern, local_html, re.S) != re.findall(pattern, html, re.S):
+                        errors.append("休館案内・6人分の試算・宿泊比較が生成物と一致しません: " + name)
+                        break
             anchors = re.compile(r'<a href="https://hb\.afl\.rakuten\.co\.jp/hgc/[^"]+"[^>]*>.*?</a>', re.S)
             local_ads, remote_ads = anchors.findall(local_html), anchors.findall(html)
             if local_ads != remote_ads:

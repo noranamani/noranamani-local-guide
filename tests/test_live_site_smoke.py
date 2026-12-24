@@ -155,6 +155,43 @@ class LiveSiteSmokeTests(unittest.TestCase):
                            page.replace(section, section + section)):
                 self.assertTrue(any("関連記事の公開内容" in e for e in inspect(remote)))
 
+    def test_stay_notice_estimate_and_budget_links_are_verified_in_one_request(self):
+        name = "trip-example.html"
+        intro = '<section class="notice"><h2>掲載状況</h2><p>1月4日まで休館</p></section>'
+        link = '<a href="#stay-six">日程と費用の確認へ</a>'
+        panel = '<section id="stay-six" class="notice"><p>大人2人 400円</p></section>'
+        meal = '<a href="travel-budget.html#budget-breakfast">朝食付き</a>'
+        previous = self.page("/" + name).replace("</body>", meal + "</body>")
+        current = previous.replace(meal, intro + link + panel + meal)
+        with tempfile.TemporaryDirectory() as t:
+            docs = Path(t) / "docs"
+            docs.mkdir()
+            expected = {name, "travel-budget.html"}
+
+            def inspect(local, served):
+                (docs / name).write_text(local, encoding="utf-8")
+                routes = []
+
+                def load(route):
+                    routes.append(route)
+                    return served.encode(), {"Content-Type": "text/html"}
+
+                result = check(name, t, expected, load)
+                self.assertEqual(routes, [url_path(name)])
+                return result
+
+            self.assertEqual(inspect(previous, previous), [])
+            self.assertEqual(inspect(current, current), [])
+            self.assertEqual(inspect(current, current.replace(
+                "</body>", "<script>/* edge */</script></body>")), [])
+            for remote in (previous, current.replace("1月4日", "1月5日"),
+                           current.replace("400円", "500円"), current.replace(link, ""),
+                           current.replace(panel, ""), current.replace(panel, panel + panel),
+                           current.replace(meal, "")):
+                with self.subTest(remote=remote):
+                    self.assertIn("6人分の試算", str(inspect(current, remote)))
+            self.assertIn("6人分の試算", str(inspect(previous, current)))
+
     def test_owner_file_is_checked_as_an_exact_static_asset(self):
         from localguide.search_console import SEARCH_CONSOLE_FILE, SEARCH_CONSOLE_CONTENT
         with tempfile.TemporaryDirectory() as t:
